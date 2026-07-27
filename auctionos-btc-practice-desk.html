@@ -1,0 +1,2765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AuctionOS — Practice Desk</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0B0E14;
+    --panel: #12161F;
+    --panel-raised: #171C27;
+    --border: #232938;
+    --text: #E7E9EE;
+    --muted: #8B93A7;
+    --dim: #59607A;
+    --amber: #E8A33D;
+    --amber-dim: #6b5a34;
+    --green: #35C877;
+    --green-dim: #1c4a33;
+    --red: #F0555A;
+    --red-dim: #4a2224;
+    --blue: #5B8DEF;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;}
+  body{padding:20px;min-height:100vh;}
+  .mono{font-family:'JetBrains Mono',ui-monospace,monospace;}
+  .disp{font-family:'Space Grotesk',sans-serif;}
+  a{color:inherit;}
+
+  /* ---------- Header ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;
+    padding:14px 20px;background:var(--panel);border:1px solid var(--border);border-radius:10px;margin-bottom:16px;}
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--dim);box-shadow:0 0 0 3px rgba(255,255,255,0.03);}
+  .brand .dot.live{background:var(--green);box-shadow:0 0 10px 2px rgba(53,200,119,0.5);}
+  .brand h1{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:600;margin:0;letter-spacing:0.2px;}
+  .brand .sub{font-size:11px;color:var(--muted);margin-top:1px;letter-spacing:0.5px;text-transform:uppercase;}
+  .controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .field{display:flex;flex-direction:column;gap:3px;}
+  .field label{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:0.6px;}
+  select,input[type=number]{background:var(--panel-raised);border:1px solid var(--border);color:var(--text);
+    border-radius:6px;padding:6px 8px;font-size:12px;font-family:'JetBrains Mono',monospace;}
+  select:focus,input:focus,button:focus-visible{outline:2px solid var(--amber);outline-offset:1px;}
+  button{cursor:pointer;border:1px solid var(--border);background:var(--panel-raised);color:var(--text);
+    border-radius:6px;padding:8px 14px;font-size:12px;font-weight:500;font-family:'Inter',sans-serif;transition:all .12s;}
+  button:hover{border-color:var(--amber);}
+  button.primary{background:var(--amber);color:#1a1300;border-color:var(--amber);font-weight:600;}
+  button.primary:hover{filter:brightness(1.08);}
+  button.danger{color:var(--red);}
+  button.danger:hover{border-color:var(--red);}
+  button.ghost{background:transparent;}
+  button:disabled{opacity:0.4;cursor:not-allowed;}
+  button:disabled:hover{border-color:var(--border);}
+
+  /* ---------- Layout ---------- */
+  .grid-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:16px;}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px 18px;}
+  .stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:8px;}
+  .stat-value{font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:700;line-height:1;}
+  .stat-sub{font-size:11px;color:var(--dim);margin-top:6px;}
+  .up{color:var(--green);} .down{color:var(--red);} .neutral{color:var(--blue);}
+
+  .grid-main{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px;align-items:start;}
+  @media (max-width:980px){.grid-main{grid-template-columns:1fr;} .grid-stats{grid-template-columns:repeat(2,1fr);}}
+  @media (max-width:1280px) and (min-width:981px){.grid-stats{grid-template-columns:repeat(3,1fr);}}
+
+  .panel-title{font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;letter-spacing:0.3px;
+    color:var(--text);margin:0 0 12px 0;display:flex;align-items:center;justify-content:space-between;}
+  .panel-title .tag{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim);font-weight:400;}
+
+  .chart-wrap{width:100%;overflow:hidden;border-radius:8px;background:var(--panel-raised);border:1px solid var(--border);}
+  .engine-strip{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center;}
+  .pill{font-family:'JetBrains Mono',monospace;font-size:11px;padding:4px 10px;border-radius:20px;border:1px solid var(--border);
+    background:var(--panel-raised);color:var(--muted);}
+  .pill.state-INITIAL_DISCOVERY{color:var(--dim);}
+  .pill.state-BALANCED_EQUILIBRIUM{color:var(--blue);border-color:var(--blue);}
+  .pill.state-IMBALANCE_EXPLORING{color:var(--amber);border-color:var(--amber);}
+  .pill.state-VALUE_MIGRATION{color:var(--green);border-color:var(--green);}
+  .pill.state-REBALANCE_PROCESS{color:#c185ea;border-color:#c185ea;}
+  .pill.state-STRUCTURAL_INVALIDATION{color:var(--red);border-color:var(--red);}
+  .narrative{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px;font-family:'JetBrains Mono',monospace;}
+
+  .event-tape{height:150px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:11px;
+    background:var(--panel-raised);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-top:10px;}
+  .event-tape .row{padding:2px 0;color:var(--muted);border-bottom:1px dashed rgba(255,255,255,0.04);}
+  .event-tape .row .t{color:var(--dim);margin-right:8px;}
+  .event-tape .row .ev{color:var(--amber);}
+  .event-tape::-webkit-scrollbar{width:6px;} .event-tape::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+  /* ---------- Signal / Position card ---------- */
+  .signal-card{border:1px solid var(--border);border-radius:8px;padding:14px;background:var(--panel-raised);}
+  .signal-empty{color:var(--dim);font-size:12px;text-align:center;padding:24px 8px;}
+  .signal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .bias-tag{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;padding:3px 9px;border-radius:5px;letter-spacing:0.5px;}
+  .bias-tag.LONG{background:var(--green-dim);color:var(--green);}
+  .bias-tag.SHORT{background:var(--red-dim);color:var(--red);}
+  .kv{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-family:'JetBrains Mono',monospace;font-size:12px;margin:10px 0;}
+  .kv .k{color:var(--dim);} .kv .v{text-align:right;font-weight:600;}
+  .playbook-name{font-size:11px;color:var(--muted);margin-bottom:2px;}
+  .playbook-card{max-height:640px;overflow-y:auto;}
+  .playbook-card::-webkit-scrollbar{width:6px;} .playbook-card::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+  .pb-section{margin-bottom:10px;}
+  .pb-label{font-size:9.5px;color:var(--amber);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:3px;font-family:'JetBrains Mono',monospace;}
+  .pb-text{font-size:12px;color:var(--text);line-height:1.5;}
+  .pb-list{margin:0;padding-left:16px;font-size:11.5px;color:var(--muted);line-height:1.6;}
+  .pb-divider{height:1px;background:var(--border);margin:12px 0;}
+  .evo-chain{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:10.5px;font-family:'JetBrains Mono',monospace;}
+  .evo-step{color:var(--dim);padding:2px 6px;border:1px solid var(--border);border-radius:4px;}
+  .evo-step.evo-current{color:var(--amber);border-color:var(--amber);background:rgba(232,163,61,0.08);}
+  .evo-arrow{color:var(--dim);font-size:10px;}
+
+  /* ---------- Tables ---------- */
+  .tabs{display:flex;gap:6px;margin-bottom:12px;}
+  .tab-btn{background:transparent;border:1px solid var(--border);}
+  .tab-btn.active{background:var(--panel-raised);border-color:var(--amber);color:var(--amber);}
+  table{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:11.5px;}
+  th{text-align:left;color:var(--dim);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--border);
+     text-transform:uppercase;font-size:10px;letter-spacing:0.4px;position:sticky;top:0;background:var(--panel);}
+  td{padding:7px 10px;border-bottom:1px solid rgba(255,255,255,0.04);color:var(--text);white-space:nowrap;}
+  tr:hover td{background:rgba(255,255,255,0.02);}
+  .table-scroll{max-height:340px;overflow:auto;border:1px solid var(--border);border-radius:8px;}
+  .notes-input{background:transparent;border:1px solid transparent;color:var(--text);font-family:'Inter',sans-serif;
+    font-size:11.5px;width:100%;padding:4px 6px;border-radius:4px;}
+  .notes-input:hover,.notes-input:focus{border-color:var(--border);background:var(--panel-raised);}
+  .empty-row td{color:var(--dim);text-align:center;padding:26px;font-family:'Inter',sans-serif;}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;}
+  .toolbar-right{display:flex;gap:8px;}
+  .outcome-WIN{color:var(--green);font-weight:700;} .outcome-LOSS{color:var(--red);font-weight:700;} .outcome-BE{color:var(--muted);}
+
+  .footnote{font-size:11px;color:var(--dim);margin-top:18px;line-height:1.6;}
+  .toast{position:fixed;bottom:20px;right:20px;background:var(--panel-raised);border:1px solid var(--amber);
+    color:var(--text);padding:10px 16px;border-radius:8px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,0.4);
+    opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none;z-index:50;font-family:'JetBrains Mono',monospace;}
+  .toast.show{opacity:1;transform:translateY(0);}
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="dot" id="liveDot"></div>
+      <div>
+        <h1>AUCTIONOS <span style="color:var(--amber)">·</span> BTC/USD PRACTICE DESK</h1>
+        <div class="sub">Simulated event-driven AMT engine — auto-piloted paper trading</div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="field">
+        <label>Contract</label>
+        <select id="contractSel">
+          <option value="MBT" selected>Micro BTC (MBT)</option>
+          <option value="BTC">Standard BTC (BTC)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Account size</label>
+        <input type="number" id="accountSizeInput" value="25000" min="500" step="500" style="width:90px;">
+      </div>
+      <div class="field">
+        <label>Risk / trade</label>
+        <input type="number" id="riskPctInput" value="0.5" min="0.1" max="3" step="0.1" style="width:60px;">
+      </div>
+      <div class="field">
+        <label>Min R:R</label>
+        <input type="number" id="minRRInput" value="1.0" min="0.5" max="5" step="0.1" style="width:55px;">
+      </div>
+      <div class="field">
+        <label>Sub-1-contract</label>
+        <select id="sizingFloorSel">
+          <option value="floor" selected>Floor to 1 (flag it)</option>
+          <option value="skip">Skip the trade</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Take-profit</label>
+        <select id="tpStyleSel">
+          <option value="structural" selected>Structural (auction objective)</option>
+          <option value="rmultiple">Custom R-multiple</option>
+        </select>
+      </div>
+      <div class="field" id="tpMultipleField" style="display:none;">
+        <label>TP multiple</label>
+        <input type="number" id="tpMultipleInput" value="2.0" min="0.2" max="10" step="0.1" style="width:55px;">
+      </div>
+      <div class="field">
+        <label>Speed</label>
+        <select id="speedSel">
+          <option value="900">Slow</option>
+          <option value="450" selected>Normal</option>
+          <option value="150">Fast</option>
+          <option value="40">Turbo</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Session</label>
+        <div class="mono" id="sessionLabel" style="font-size:12px;padding:6px 0;color:var(--muted)">SIM-1</div>
+      </div>
+      <div class="field">
+        <label>Stop placement</label>
+        <select id="riskModeSel">
+          <option value="tighten_capped" selected>Tighten (capped at floor)</option>
+          <option value="reject">Structural (skip if R:R too low)</option>
+          <option value="tighten_stop">Tighten to R:R (distorts the stop)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Min stop floor</label>
+        <input type="number" id="minStopFloorInput" value="35" min="5" max="200" step="1" style="width:60px;">
+      </div>
+      <div class="field">
+        <label>Poor-extreme filter</label>
+        <label style="display:flex;align-items:center;gap:6px;padding:6px 0;cursor:pointer;">
+          <input type="checkbox" id="orderFlowFilterToggle" style="width:15px;height:15px;accent-color:var(--amber);cursor:pointer;">
+          <span class="mono" style="font-size:11.5px;color:var(--muted)">off</span>
+        </label>
+      </div>
+      <div class="field">
+        <label>Auto-trade</label>
+        <label style="display:flex;align-items:center;gap:6px;padding:6px 0;cursor:pointer;">
+          <input type="checkbox" id="autoTradeToggle" checked style="width:15px;height:15px;accent-color:var(--amber);cursor:pointer;">
+          <span class="mono" style="font-size:11px;color:var(--amber);">BOT ON</span>
+        </label>
+      </div>
+      <button id="playBtn" class="primary">▶ Start</button>
+      <button id="newSessionBtn">↻ New Session</button>
+      <button id="resetAllBtn" class="danger ghost">Reset All Data</button>
+    </div>
+  </div>
+
+  <div class="grid-stats">
+    <div class="card">
+      <div class="stat-label">Account equity</div>
+      <div class="stat-value mono" id="statEquity" style="font-size:22px">$25,000.00</div>
+      <div class="stat-sub" id="statEquitySub">static sizing basis — does not compound intraday</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Win rate (closed trades)</div>
+      <div class="stat-value" id="statWinRate">—</div>
+      <div class="stat-sub" id="statWinRateSub">no closed trades yet</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Total P&amp;L (USD)</div>
+      <div class="stat-value" id="statPnl">0.00</div>
+      <div class="stat-sub" id="statPnlSub">avg R —</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Record</div>
+      <div class="stat-value"><span id="statWins" class="up">0</span><span style="color:var(--dim)">W</span> / <span id="statLosses" class="down">0</span><span style="color:var(--dim)">L</span></div>
+      <div class="stat-sub" id="statBeSub">0 breakeven</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Open position</div>
+      <div class="stat-value mono" id="statOpenPnl" style="font-size:22px">flat</div>
+      <div class="stat-sub" id="statOpenSub">no position open</div>
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <div class="card">
+      <div class="panel-title">BTC/USD Price &amp; Value Area <span class="tag" id="priceTag">—</span></div>
+      <div class="chart-wrap"><svg id="chart" viewBox="0 0 940 380" style="width:100%;display:block;"></svg></div>
+      <div class="engine-strip">
+        <span class="pill" id="statePill">INITIAL_DISCOVERY</span>
+        <span class="pill" id="controlPill">EQUILIBRIUM</span>
+        <span class="pill" id="htfPill">NO_COMPOSITE_CONTEXT</span>
+        <span class="pill" id="auctionClassPill" style="border-color:var(--blue);color:var(--blue);">CLASSIFYING…</span>
+      </div>
+      <div class="narrative" id="narrativeText">Waiting for simulation to start…</div>
+      <div class="narrative" id="auctionClassReasons" style="color:var(--dim);"></div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="panel-title">Signal / Position</div>
+        <div id="signalArea"><div class="signal-empty">No active signal. Start the simulation and wait for a structural event.</div></div>
+      </div>
+      <div class="card">
+        <div class="panel-title">Structural Event Tape <span class="tag">last 60</span></div>
+        <div class="event-tape" id="eventTape"></div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <div class="panel-title">Execution Pipeline <span class="tag" id="pipelineHaltTag"></span></div>
+        <div class="event-tape" id="pipelineTape"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="journal">Trading Journal</button>
+      <button class="tab-btn" data-tab="audit">Audit Log</button>
+    </div>
+
+    <div id="tab-journal">
+      <div class="toolbar">
+        <div class="mono" style="font-size:11px;color:var(--dim);" id="journalCount">0 trades logged</div>
+        <div class="toolbar-right">
+          <button id="exportJournalCsv">Export CSV</button>
+          <button id="exportJournalJson">Export JSON</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table id="journalTable">
+          <thead><tr>
+            <th>#</th><th>Opened</th><th>Closed</th><th>Side</th><th>Mode</th><th>Playbook</th>
+            <th>Entry</th><th>Stop</th><th>Target</th><th>Exit</th><th>Reason</th><th>Size</th><th>$ Risk</th>
+            <th>P&amp;L</th><th>R</th><th>Result</th><th style="min-width:160px;">Notes</th>
+          </tr></thead>
+          <tbody id="journalBody"><tr class="empty-row"><td colspan="17">No trades yet — the bot will log its first trade here once a signal fires.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab-audit" style="display:none;">
+      <div class="toolbar">
+        <div class="mono" style="font-size:11px;color:var(--dim);" id="auditCount">0 entries (in-memory, capped at 4000)</div>
+        <div class="toolbar-right">
+          <button id="exportAuditJson">Export JSON</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table id="auditTable">
+          <thead><tr><th>Seq</th><th>Wall time</th><th>Sim time</th><th>Type</th><th>Detail</th></tr></thead>
+          <tbody id="auditBody"><tr class="empty-row"><td colspan="5">No audit entries yet.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="footnote">
+    Simulated BTC/USD price action (seeded near recent market levels, not a live feed) drives a ported copy of the AuctionOS engine.
+    With auto-trade on, the bot takes every playbook signal itself the instant it fires — flip it off to approve trades manually instead.
+    Fills are idealized (no slippage/spread modeled) — stop and target orders fill exactly at their price when touched.
+    <br><br>
+    <b>Contract sizing:</b> position size is derived from CME contract specs — Micro BTC (MBT): $5 minimum price fluctuation = $0.50/contract (0.1 BTC equivalent); Standard BTC: $5 minimum price fluctuation = $25/contract (5 BTC equivalent).
+    Quantity is risk-based: floor(account size × risk % ÷ dollar risk per contract at the stop distance), minimum 1 contract — so a very tight stop can round up to risking more than your target % once whole-contract sizing is applied; the desk flags this on the signal card when it happens.
+    Sizing always uses the account-size input above, not a compounding live balance, matching how the underlying engine's execution filter is designed to work.
+    Margin figures shown are typical/illustrative, not live CME margin quotes — verify actual maintenance margin with your broker before sizing a real account, especially for the Standard BTC contract, whose margin usually exceeds a $25k account entirely.
+    <br><br>
+    <b>Take-profit:</b> "Structural" uses the auction objective each playbook already computes (previous POC, developing POC, etc.) untouched — this is the faithful AMT read and the default.
+    "Custom R-multiple" overrides only the target, scaling it to a chosen multiple of the same structural stop distance; it does not change the entry, stop, or any of the auction logic that qualified the trade in the first place.
+    <br><br>
+    <b>Fixed after a journal review (auction interpretation):</b> repeated same-side losses during a persistent move were traced to three specific mechanisms, not a general lack of "market memory" (the auction-state machine already persists between ticks) --
+    (1) the poor-extreme/thin-participation filter — the one check built to flag a fade lacking genuine rejection volume — defaulted to <i>off</i> under Practice risk mode, tied to a frequency tradeoff (enabling it cut approvals ~98% in stress testing); it's now its own explicit toggle, on by default, with that tradeoff stated rather than hidden.
+    (2) the existing re-entry cooldown only ever checked <i>opposite</i>-side re-entries into the same price zone, so it did nothing to stop the same side fading again and again at a new, higher (or lower) level as price trended — a new same-side-exhaustion check now blocks a side after 2 consecutive losses at the same structural location (measured by POC shift, reusing the same math as the existing cooldown), and clears on a win or once the POC genuinely moves on.
+    (3) the daily circuit breaker's session reset cleared the halt flag but not the loss counter, letting exactly one extra loss slip through at each session boundary — both now reset together.
+    <br><br>
+    <b>Fixed after a journal review (stop placement):</b> a review of an exported journal correctly flagged suspiciously tight, noise-level stops (12–31 points on BTC) producing sub-second stop-outs, and traced it to the position-sizing math working backward from a fixed dollar-risk target.
+    Checking the actual numbers: sizing wasn't the cause — contracts are correctly derived FROM the structural stop distance (contracts = floor(risk budget ÷ stop distance × multiplier)), which is the AMT-correct causality and was already working as designed.
+    The real cause was the risk filter's "tighten_stop" mode — the dashboard's own previous default — which on 4 of the 5 journaled trades had silently recomputed the stop distance to force exactly a 1.0 R:R against the target, discarding the playbook's own wider structural stop (verified: stopDist == targetDist to 3+ decimal places on trades 1, 3, 4, and 5).
+    That's a real instance of exactly the failure mode described: a stop derived from a math ratio instead of structural invalidation.
+    Stop placement now defaults to "Structural" (skip the trade if R:R doesn't clear the minimum, rather than distort the stop to force it); the old behavior is still available, now honestly labeled as a distortion, for anyone who wants it.
+    <br><br>
+    <b>Added after a proposed architectural rewrite:</b> a follow-up review proposed deleting and rebuilding several core modules from scratch, citing specific failure rates (e.g. "80% Opening Rotation dominance," "0% Double Distribution"). Checked against a real 40,000-tick run instead of taking those numbers on faith: the actual skew is real but smaller (Opening ≈64%, Balanced ≈29%, Double Distribution ≈7% — not 0%), and several claimed-missing features already existed (state persistence, structural stop sourcing, a full stage-by-stage rejection log — see the Pipeline tab). Rather than a rewrite, three of that review's genuinely good, low-risk suggestions were adopted directly: (1) risk-filter rejections (cooldown, same-side exhaustion, low R:R) now carry a specific reason instead of a generic guess, visible in the Pipeline tab; (2) Min R:R is now its own adjustable control instead of a hardcoded 1.0; (3) the sub-1-contract sizing floor is now a choice — floor to 1 and flag it (previous behavior), or skip the trade outright, matching that review's stated preference.
+    <br><br>
+    <b>Reconciled after a v8-vs-v11 comparison (this build):</b> v8 traded more often and, on the compared sample, won more often too. Sorting the difference by mechanism rather than by outcome: the same-side-exhaustion cooldown, the circuit-breaker counter/halt-flag reset, and the reason-reporting changes are narrow bug fixes with a small, specific failure mode each and minimal effect on trade count — kept as-is. The poor-extreme/order-flow filter is a measured tradeoff by its own comment (258 → 3 approvals in stress testing), not a correctness fix, so it now defaults to <b>off</b>, matching v8's frequency.
+    <br><br>
+    <b>Reconciled again after "still not trading enough":</b> turning that filter off wasn't sufficient, because Structural stop placement (the other v11 default) was rejecting outright any proposal under 1.0 R:R — and many structurally valid setups start below 1.0 R:R before any adjustment, so this was quietly eating most of the frequency gap by itself. Plain Tighten-to-R:R was ruled out again for the same reason as before: verified (stopDist == targetDist to 3+ decimals) to silently discard the structural stop and produce noise-level stops on 4 of 5 journaled trades. The actual fix is a third mode, <b>Tighten (capped at floor)</b>, now the default: it tightens toward the minimum R:R the same way, but only when the resulting stop stays at or above a configurable noise floor (default 35, adjustable). Below that floor — the exact zone that produced the original noise-stops — it rejects instead of forcing it. This keeps the majority of near-miss setups tradeable (v8-level frequency) while still refusing to reproduce the one documented defect.
+    <br><br>
+    Every tick that produces a structural event, every signal, and every trade action is written to the audit log with a full engine-state snapshot.
+    Trade history persists in this browser between visits; use "Reset All Data" to permanently clear it.
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+// Ported core of AuctionOS v6.8 for in-browser simulation.
+// Faithful to the fixed Python engine's mechanics: value area / POC computation,
+// zone-based time acceptance, adjacent-node poor-extreme tapering, dynamic LVN,
+// session-aware reference value area, and the playbook registry.
+
+class VolumeProfile {
+  constructor(tickSize) {
+    this.tickSize = tickSize;
+    this.volumeProfile = new Map();
+    this.timeProfile = new Map();
+    this.lastPriceTime = null;
+    this.runningVolume = 0;
+    this.poc = 0; this.vah = 0; this.val = 0;
+    this.poorHigh = false; this.poorLow = false;
+    this.unresolvedPoorHigh = null; this.unresolvedPoorLow = null;
+    this.isBimodal = false;
+    this.secondaryPoc = null;
+    this.distributionGapPrice = null;
+    this.lvnPrice = null;
+    this.sessionHigh = null;
+    this.sessionLow = null;
+    // Bounded rolling POC history -- {price, time} samples, thinned by time so
+    // migration slope reflects the session's actual arc rather than every tick.
+    this.pocHistory = [];
+    this.lastPocSampleTime = null;
+  }
+  snap(price) {
+    const t = this.tickSize;
+    return Math.round(Math.round(price / t) * t * 1e6) / 1e6;
+  }
+  update(price, volume, timestamp) {
+    const snapped = this.snap(price);
+    this.volumeProfile.set(snapped, (this.volumeProfile.get(snapped) || 0) + volume);
+    this.runningVolume += volume;
+    this.sessionHigh = this.sessionHigh === null ? price : Math.max(this.sessionHigh, price);
+    this.sessionLow = this.sessionLow === null ? price : Math.min(this.sessionLow, price);
+    if (this.lastPriceTime !== null) {
+      const dt = timestamp - this.lastPriceTime;
+      if (dt > 0) this.timeProfile.set(snapped, (this.timeProfile.get(snapped) || 0) + dt);
+    }
+    this.lastPriceTime = timestamp;
+    this._recalc();
+    this._samplePoc(timestamp);
+  }
+  _samplePoc(timestamp) {
+    if (this.lastPocSampleTime === null || timestamp - this.lastPocSampleTime >= 3.0) {
+      this.pocHistory.push({ price: this.poc, time: timestamp });
+      if (this.pocHistory.length > 200) this.pocHistory.shift();
+      this.lastPocSampleTime = timestamp;
+    }
+  }
+  timeInZone(center, zoneTicks) {
+    const tol = zoneTicks * this.tickSize + 1e-9;
+    let total = 0;
+    for (const [price, t] of this.timeProfile) {
+      if (Math.abs(price - center) <= tol) total += t;
+    }
+    return total;
+  }
+  _recalc() {
+    if (this.volumeProfile.size === 0 || this.runningVolume <= 0) return;
+    let poc = null, pocVol = -1;
+    for (const [price, vol] of this.volumeProfile) {
+      if (vol > pocVol || (vol === pocVol && price < poc)) { poc = price; pocVol = vol; }
+    }
+    this.poc = poc;
+    const sortedPrices = [...this.volumeProfile.keys()].sort((a, b) => a - b);
+    const pocIdx = sortedPrices.indexOf(poc);
+    let loIdx = pocIdx, hiIdx = pocIdx;
+    let accum = this.volumeProfile.get(poc);
+    const target = this.runningVolume * 0.70;
+    while (accum < target && (loIdx > 0 || hiIdx < sortedPrices.length - 1)) {
+      const upVol = hiIdx < sortedPrices.length - 1 ? this.volumeProfile.get(sortedPrices[hiIdx + 1]) : -1;
+      const dnVol = loIdx > 0 ? this.volumeProfile.get(sortedPrices[loIdx - 1]) : -1;
+      if (upVol >= dnVol && upVol >= 0) { hiIdx++; accum += upVol; }
+      else if (dnVol >= 0) { loIdx--; accum += dnVol; }
+      else break;
+    }
+    this.vah = sortedPrices[hiIdx];
+    this.val = sortedPrices[loIdx];
+    this._detectPoorExtremes(sortedPrices);
+    this._detectBimodal(sortedPrices);
+    this._detectLVN(sortedPrices);
+  }
+  _detectPoorExtremes(sortedPrices) {
+    const n = sortedPrices.length;
+    if (n < 4) { this.poorHigh = false; this.poorLow = false; this.unresolvedPoorHigh = null; this.unresolvedPoorLow = null; return; }
+    const innerCount = Math.min(3, n - 1);
+    const taperRatio = 0.80;
+    const highExtreme = this.volumeProfile.get(sortedPrices[n - 1]);
+    const highInner = sortedPrices.slice(n - 1 - innerCount, n - 1);
+    const highInnerAvg = highInner.reduce((s, p) => s + this.volumeProfile.get(p), 0) / highInner.length;
+    this.poorHigh = highInnerAvg > 0 && highExtreme >= highInnerAvg * taperRatio;
+    this.unresolvedPoorHigh = this.poorHigh ? sortedPrices[n - 1] : null;
+
+    const lowExtreme = this.volumeProfile.get(sortedPrices[0]);
+    const lowInner = sortedPrices.slice(1, 1 + innerCount);
+    const lowInnerAvg = lowInner.reduce((s, p) => s + this.volumeProfile.get(p), 0) / lowInner.length;
+    this.poorLow = lowInnerAvg > 0 && lowExtreme >= lowInnerAvg * taperRatio;
+    this.unresolvedPoorLow = this.poorLow ? sortedPrices[0] : null;
+  }
+  _detectBimodal(sortedPrices) {
+    const n = sortedPrices.length;
+    if (n < 5) { this.isBimodal = false; this.secondaryPoc = null; this.distributionGapPrice = null; return; }
+    const peakThresh = this.runningVolume * 0.12;
+    const vols = sortedPrices.map(p => this.volumeProfile.get(p));
+    const peaks = [];
+    for (let i = 1; i < vols.length - 1; i++) {
+      if (vols[i] >= vols[i - 1] && vols[i] >= vols[i + 1] && vols[i] >= peakThresh) peaks.push(i);
+    }
+    this.isBimodal = false;
+    this.secondaryPoc = null;
+    this.distributionGapPrice = null;
+    if (peaks.length >= 2) {
+      for (let i = 0; i < peaks.length - 1; i++) {
+        const p1 = peaks[i], p2 = peaks[i + 1];
+        const mid = sortedPrices.slice(p1 + 1, p2);
+        if (mid.length) {
+          let valleyPrice = mid[0], minValley = this.volumeProfile.get(mid[0]);
+          for (const p of mid) {
+            const v = this.volumeProfile.get(p);
+            if (v < minValley) { minValley = v; valleyPrice = p; }
+          }
+          if (minValley < this.runningVolume * 0.03) {
+            this.isBimodal = true;
+            // The opposite distribution's own POC: whichever of the two confirmed
+            // peaks is not the overall session POC.
+            const priceA = sortedPrices[p1], priceB = sortedPrices[p2];
+            this.secondaryPoc = Math.abs(priceA - this.poc) < 1e-9 ? priceB : priceA;
+            // The actual gap price itself -- this is what Playbook 3 checks for
+            // rejection against, not the generic session-wide LVN (which is tuned
+            // for a different, single-node use case and rarely coincides with
+            // this specific valley).
+            this.distributionGapPrice = valleyPrice;
+            return;
+          }
+        }
+      }
+    }
+  }
+  _detectLVN(sortedPrices) {
+    // Dynamic LVN: the lowest-volume node strictly inside the current value area,
+    // excluding the POC. Replaces a hardcoded absolute price (which only made sense
+    // for one fixed instrument/price level) with something meaningful for any
+    // simulated price path.
+    const inside = sortedPrices.filter(p => p >= this.val && p <= this.vah && p !== this.poc);
+    if (inside.length === 0) { this.lvnPrice = null; return; }
+    let lvn = inside[0], lvnVol = this.volumeProfile.get(inside[0]);
+    for (const p of inside) {
+      const v = this.volumeProfile.get(p);
+      if (v < lvnVol) { lvn = p; lvnVol = v; }
+    }
+    this.lvnPrice = lvn;
+  }
+  clear() {
+    this.volumeProfile.clear(); this.timeProfile.clear();
+    this.lastPriceTime = null; this.runningVolume = 0;
+    this.poc = this.vah = this.val = 0;
+    this.poorHigh = this.poorLow = false;
+    this.unresolvedPoorHigh = null; this.unresolvedPoorLow = null;
+    this.isBimodal = false; this.secondaryPoc = null; this.distributionGapPrice = null; this.lvnPrice = null;
+    this.sessionHigh = null; this.sessionLow = null;
+    this.pocHistory = []; this.lastPocSampleTime = null;
+  }
+}
+
+const AuctionState = {
+  INITIAL_DISCOVERY: 'INITIAL_DISCOVERY',
+  BALANCED_EQUILIBRIUM: 'BALANCED_EQUILIBRIUM',
+  IMBALANCE_EXPLORING: 'IMBALANCE_EXPLORING',
+  VALUE_MIGRATION: 'VALUE_MIGRATION',
+  REBALANCE_PROCESS: 'REBALANCE_PROCESS',
+  STRUCTURAL_INVALIDATION: 'STRUCTURAL_INVALIDATION',
+};
+const MarketControl = {
+  UPPER_INITIATIVE: 'UPPER_INITIATIVE', LOWER_INITIATIVE: 'LOWER_INITIATIVE',
+  UPPER_RESPONSIVE: 'UPPER_RESPONSIVE', LOWER_RESPONSIVE: 'LOWER_RESPONSIVE',
+  EQUILIBRIUM: 'EQUILIBRIUM',
+};
+
+class HierarchicalContext {
+  constructor(tickSize, historyLimit = 1000) {
+    this.currentPrice = 0;
+    this.sessionProfile = new VolumeProfile(tickSize);
+    this.htf = { compositeVah: null, compositeVal: null, previousVah: null, previousVal: null, previousPoc: null, previousHigh: null, previousLow: null };
+    this.justOpenedSession = false;
+    this.sessionOpenTime = null;
+    this.currentTime = 0;
+    // Bounded recent price/time samples -- deliberately independent of the
+    // volume profile's lifetime-cumulative timeProfile, which never decays and
+    // will eventually mark almost any frequently-revisited level as
+    // "permanently accepted" over a long session. This buffer only remembers
+    // the last couple of minutes, which is what a genuine acceptance/rejection
+    // read actually needs.
+    this.recentPriceSamples = [];
+    this.openedNearLevel = null; // 'VAH' | 'VAL' | null -- persists until invalidated, not just the opening tick
+    this.openingRotationFired = false; // Playbook 1 is one-shot per session -- a missed open is a missed opportunity
+    this.openingZoneSide = null; // 'short' | 'long' | null -- remembers price visited the reaction zone, since by the time it rotates back out it's no longer inside that zone
+    this.openingZoneExtreme = null; // furthest price reached inside the zone -- determines which target stage applies
+    this.ddrState = null; // 'home_lower' | 'transit_from_lower' | 'gap_from_lower' | 'home_upper' | 'transit_from_upper' | 'gap_from_upper' | null
+    this.ddrApproachFired = false; // the "toward the gap" leg, fired once per approach
+    this.ddrRejectionFired = false; // the "rejected at the gap, back the way it came" leg, fired once per approach
+    this.stateHistory = [];
+    this.eventHistory = [];
+    this.historyLimit = historyLimit;
+  }
+  pushState(s) { this.stateHistory.push(s); if (this.stateHistory.length > this.historyLimit) this.stateHistory.shift(); }
+  pushEvents(evs) { for (const e of evs) { this.eventHistory.push(e); if (this.eventHistory.length > this.historyLimit) this.eventHistory.shift(); } }
+}
+
+class AcceptanceEngine {
+  constructor(tickSize, timeAcceptThreshold = 10.0, zoneTicks = 2) {
+    this.tickSize = tickSize;
+    this.timeAcceptThreshold = timeAcceptThreshold;
+    this.zoneTicks = zoneTicks;
+    this.referenceValueArea = null;
+  }
+  resetForNewSession() { this.referenceValueArea = null; }
+  evaluate(ctx) {
+    const events = [];
+    const p = ctx.currentPrice;
+    const prof = ctx.sessionProfile;
+    if (prof.runningVolume <= 0) return events;
+    const lastState = ctx.stateHistory.length ? ctx.stateHistory[ctx.stateHistory.length - 1] : AuctionState.INITIAL_DISCOVERY;
+
+    if (ctx.justOpenedSession) {
+      const tol = this.tickSize;
+      if (ctx.htf.previousVah !== null && Math.abs(p - ctx.htf.previousVah) <= tol) { events.push('OPENED_AT_PREVIOUS_VAH'); ctx.openedNearLevel = 'VAH'; }
+      else if (ctx.htf.previousVal !== null && Math.abs(p - ctx.htf.previousVal) <= tol) { events.push('OPENED_AT_PREVIOUS_VAL'); ctx.openedNearLevel = 'VAL'; }
+      ctx.justOpenedSession = false;
+    }
+
+    if (this.referenceValueArea === null && lastState === AuctionState.BALANCED_EQUILIBRIUM && prof.vah > prof.val) {
+      this.referenceValueArea = { poc: prof.poc, vah: prof.vah, val: prof.val };
+    }
+
+    if (p >= prof.vah) {
+      events.push('UPPER_BOUNDARY_TESTED');
+      if (prof.poorHigh) events.push('POOR_HIGH_DETECTED');
+      if (prof.timeInZone(prof.vah, this.zoneTicks) >= this.timeAcceptThreshold) events.push('VALUE_ACCEPTED');
+      else if (!prof.poorHigh && !ctx.eventHistory.slice(-5).includes('UPPER_BOUNDARY_REJECTED')) events.push('UPPER_BOUNDARY_REJECTED');
+    } else if (p <= prof.val) {
+      events.push('LOWER_BOUNDARY_TESTED');
+      if (prof.poorLow) events.push('POOR_LOW_DETECTED');
+      if (prof.timeInZone(prof.val, this.zoneTicks) >= this.timeAcceptThreshold) events.push('VALUE_ACCEPTED');
+      else if (!prof.poorLow && !ctx.eventHistory.slice(-5).includes('LOWER_BOUNDARY_REJECTED')) events.push('LOWER_BOUNDARY_REJECTED');
+    }
+    if (prof.val < p && p < prof.vah) {
+      if (lastState === AuctionState.IMBALANCE_EXPLORING || lastState === AuctionState.REBALANCE_PROCESS || lastState === AuctionState.STRUCTURAL_INVALIDATION) {
+        events.push('BALANCE_RESTORED');
+      }
+    }
+    if (prof.lvnPrice !== null && Math.abs(p - prof.lvnPrice) <= this.tickSize) {
+      events.push('LVN_ENTERED');
+      const snapped = prof.snap(p);
+      const vol = prof.volumeProfile.get(snapped) || 0;
+      if (vol > prof.runningVolume * 0.05) events.push('LVN_ACCEPTED');
+      else if ((prof.timeProfile.get(snapped) || 0) > 2.0 && vol < prof.runningVolume * 0.01) events.push('LVN_REJECTED');
+    }
+    if (this.referenceValueArea !== null) {
+      const ref = this.referenceValueArea;
+      const refWidth = Math.max(ref.vah - ref.val, this.tickSize);
+      if (prof.poc > ref.vah + refWidth || prof.poc < ref.val - refWidth) {
+        events.push('VALUE_MIGRATED');
+        ctx.openedNearLevel = null;
+      }
+    }
+    if (prof.isBimodal) events.push('SECOND_DISTRIBUTION_FORMED');
+    return events;
+  }
+}
+
+class EvolutionEngine {
+  constructor(initialDiscoveryVolume = 5000.0) {
+    this.currentState = AuctionState.INITIAL_DISCOVERY;
+    this.initialDiscoveryVolume = initialDiscoveryVolume;
+  }
+  transition(events, ctx) {
+    let state = this.currentState;
+    const has = (e) => events.includes(e);
+    if (state === AuctionState.INITIAL_DISCOVERY) {
+      if (ctx.sessionProfile.runningVolume >= this.initialDiscoveryVolume) state = AuctionState.BALANCED_EQUILIBRIUM;
+    } else if (state === AuctionState.BALANCED_EQUILIBRIUM) {
+      if (has('VALUE_ACCEPTED')) state = AuctionState.VALUE_MIGRATION;
+      // FIX (state-transition Catch-22): AcceptanceEngine already resolves the verdict
+      // for a boundary touch in the SAME event batch -- TESTED fires together with either
+      // ACCEPTED or REJECTED, not on a later tick. The old code below ignored that verdict
+      // and jumped straight to IMBALANCE_EXPLORING on any TESTED event, which flipped
+      // MarketControl to INITIATIVE before Observer ever got a chance to see the rejection
+      // and classify it as RESPONSIVE. That silently killed every Balanced Rotation setup
+      // at the exact instant it should have fired. Now: a touch that resolves as an
+      // immediate rejection (or that isn't flagged as a poor extreme) stays in
+      // BALANCED_EQUILIBRIUM so Observer can classify RESPONSIVE control this same tick.
+      // Only a genuinely ambiguous touch -- no rejection yet, e.g. a poor-extreme/thin print,
+      // or a repeat touch where the rejection event is being deduplicated -- escalates to
+      // IMBALANCE_EXPLORING to await a real verdict.
+      else if ((has('UPPER_BOUNDARY_TESTED') && !has('UPPER_BOUNDARY_REJECTED')) ||
+               (has('LOWER_BOUNDARY_TESTED') && !has('LOWER_BOUNDARY_REJECTED'))) {
+        state = AuctionState.IMBALANCE_EXPLORING;
+      }
+    } else if (state === AuctionState.IMBALANCE_EXPLORING) {
+      if (has('BALANCE_RESTORED')) state = AuctionState.BALANCED_EQUILIBRIUM;
+      else if (has('VALUE_ACCEPTED')) state = AuctionState.VALUE_MIGRATION;
+      else if (has('POOR_HIGH_DETECTED') || has('POOR_LOW_DETECTED')) state = AuctionState.STRUCTURAL_INVALIDATION;
+      else if (has('UPPER_BOUNDARY_REJECTED') || has('LOWER_BOUNDARY_REJECTED')) state = AuctionState.BALANCED_EQUILIBRIUM;
+    } else if (state === AuctionState.VALUE_MIGRATION) {
+      if (has('BALANCE_RESTORED')) state = AuctionState.BALANCED_EQUILIBRIUM;
+      else if (has('SECOND_DISTRIBUTION_FORMED')) state = AuctionState.REBALANCE_PROCESS;
+    } else if (state === AuctionState.REBALANCE_PROCESS || state === AuctionState.STRUCTURAL_INVALIDATION) {
+      if (has('BALANCE_RESTORED')) state = AuctionState.BALANCED_EQUILIBRIUM;
+    }
+    this.currentState = state;
+    ctx.pushState(state);
+    return state;
+  }
+}
+
+class Observer {
+  observe(state, events, ctx) {
+    const prof = ctx.sessionProfile;
+    const p = ctx.currentPrice;
+    const has = (e) => events.includes(e);
+    let control = MarketControl.EQUILIBRIUM;
+    if (state === AuctionState.IMBALANCE_EXPLORING) {
+      if (has('UPPER_BOUNDARY_TESTED')) control = MarketControl.UPPER_INITIATIVE;
+      else if (has('LOWER_BOUNDARY_TESTED')) control = MarketControl.LOWER_INITIATIVE;
+    } else if (state === AuctionState.BALANCED_EQUILIBRIUM) {
+      if (has('UPPER_BOUNDARY_TESTED')) control = MarketControl.UPPER_RESPONSIVE;
+      else if (has('LOWER_BOUNDARY_TESTED')) control = MarketControl.LOWER_RESPONSIVE;
+    }
+    let htfStatus = 'NO_COMPOSITE_CONTEXT';
+    if (ctx.htf.compositeVal !== null && ctx.htf.compositeVah !== null) {
+      if (p >= ctx.htf.compositeVal && p <= ctx.htf.compositeVah) htfStatus = 'INSIDE_COMPOSITE_VALUE';
+      else if (p > ctx.htf.compositeVah) htfStatus = 'ABOVE_HIGHER_TIMEFRAME_VALUE';
+      else htfStatus = 'BELOW_HIGHER_TIMEFRAME_VALUE';
+    }
+    const explanation = `Auction environment verified as: ${state}. Participant mapping returns: ${control}. Location relative to structural context: ${htfStatus}.`;
+    return { state, control, poc: prof.poc, events, htfStatus, explanation };
+  }
+}
+
+/**
+ * AuctionStateEngine
+ * Single responsibility: classify the current auction's macro state.
+ * Consumes only signals this engine actually measures -- developing value area
+ * migration, POC migration slope, initial-balance extension, volume expansion,
+ * and acceptance/rejection frequency at the edges. Deliberately does NOT use
+ * VWAP slope or delta/order-flow imbalance: this engine has no bid/ask or
+ * aggressor-side data, and fabricating those signals would make the
+ * classification look more informed than it actually is.
+ */
+class AuctionStateEngine {
+  constructor({ initialBalanceTicks = 40 } = {}) {
+    // How many ticks count as "initial balance" for extension detection --
+    // analogous to the opening range in a real session.
+    this.initialBalanceTicks = initialBalanceTicks;
+    this.tickCountThisSession = 0;
+    this.initialBalanceHigh = null;
+    this.initialBalanceLow = null;
+  }
+
+  reset() {
+    this.tickCountThisSession = 0;
+    this.initialBalanceHigh = null;
+    this.initialBalanceLow = null;
+  }
+
+  /**
+   * @param {object} ctx - HierarchicalContext
+   * @param {{poc:number, vah:number, val:number}|null} referenceValueArea - the
+   *   balance snapshot locked in earlier this session by AcceptanceEngine, used
+   *   to measure how far the developing value area has migrated from it.
+   * @returns {{state: string, reasons: string[]}}
+   */
+  classify(ctx, referenceValueArea) {
+    const prof = ctx.sessionProfile;
+    this.tickCountThisSession++;
+    if (this.tickCountThisSession <= this.initialBalanceTicks) {
+      this.initialBalanceHigh = this.initialBalanceHigh === null ? ctx.currentPrice : Math.max(this.initialBalanceHigh, ctx.currentPrice);
+      this.initialBalanceLow = this.initialBalanceLow === null ? ctx.currentPrice : Math.min(this.initialBalanceLow, ctx.currentPrice);
+    }
+
+    const reasons = [];
+    const scores = { BALANCED: 0, TRENDING: 0, DISCOVERY: 0, TRANSITION: 0, EXHAUSTION: 0 };
+
+    // Discovery: still inside the initial-balance window, or profile too thin
+    // to have a genuine value area yet.
+    if (this.tickCountThisSession <= this.initialBalanceTicks || prof.vah <= prof.val) {
+      scores.DISCOVERY += 2;
+      reasons.push('Still inside initial balance / profile has not yet developed a value area');
+    }
+
+    // POC migration: linear regression slope of the rolling POC history against
+    // time, normalized by the session's own price range. Value-area width was
+    // tried as the normalizer first and rejected: in a real one-directional
+    // trend, VAH-VAL grows right along with the move itself (price rarely
+    // revisits old levels), which silently cancels out the drift signal it was
+    // supposed to measure. Session range doesn't have that problem.
+    const hist = prof.pocHistory;
+    if (hist.length >= 6) {
+      const n = hist.length;
+      const t0 = hist[0].time;
+      const xs = hist.map(h => h.time - t0);
+      const ys = hist.map(h => h.price);
+      const xMean = xs.reduce((a, b) => a + b, 0) / n;
+      const yMean = ys.reduce((a, b) => a + b, 0) / n;
+      let num = 0, denX = 0, denY = 0;
+      for (let i = 0; i < n; i++) {
+        num += (xs[i] - xMean) * (ys[i] - yMean);
+        denX += (xs[i] - xMean) ** 2;
+        denY += (ys[i] - yMean) ** 2;
+      }
+      const slope = denX > 0 ? num / denX : 0; // price units per time unit
+      // R^2 of the linear fit -- this is what actually separates a genuine
+      // trend from an oscillation. A range that happens to be leaning one
+      // direction at the moment the sample window ends can produce a large
+      // *slope* by coincidence, but POC won't track that line tightly the way
+      // a real directional move does, so R^2 stays low.
+      const r = denX > 0 && denY > 0 ? num / Math.sqrt(denX * denY) : 0;
+      const rSquared = r * r;
+      const sessionRange = Math.max(prof.sessionHigh - prof.sessionLow, prof.tickSize);
+      const totalTimeSpan = Math.max(xs[n - 1] - xs[0], 1e-6);
+      const projectedMove = Math.abs(slope) * totalTimeSpan;
+      const driftRatio = projectedMove / sessionRange;
+      // Recalibrated 2026-07-22: measured against the sim's own price generator,
+      // whose true drift is exactly 0. At the old thresholds (0.55/0.5), the
+      // classifier called TRENDING on ~36-39% of all ticks despite zero real
+      // drift -- a random walk's realized path routinely looks locally
+      // trend-like over a short 6-point window purely by chance (this is the
+      // same phenomenon behind the arcsine law for Brownian motion: a
+      // large share of a driftless path's time is spent looking like it's
+      // going somewhere). Raised to thresholds measured to bring the false-
+      // TRENDING rate down substantially (to ~23-25% under this exact
+      // generator) without touching any playbook's own structural
+      // preconditions -- this is a correctness fix to the classifier, not a
+      // frequency dial.
+      if (driftRatio > 0.9 && rSquared > 0.65) {
+        scores.TRENDING += 2;
+        reasons.push(`POC migrating ${slope > 0 ? 'higher' : 'lower'}, tracking a straight line closely (R²=${rSquared.toFixed(2)}) across ${driftRatio.toFixed(2)}x the session's range`);
+      } else if (driftRatio > 0.4 && rSquared > 0.45) {
+        scores.TRANSITION += 1;
+        reasons.push(`POC drifting ${slope > 0 ? 'higher' : 'lower'} but not yet a confirmed trend (R²=${rSquared.toFixed(2)}, ${driftRatio.toFixed(2)}x session range)`);
+      } else {
+        scores.BALANCED += 1;
+        reasons.push(rSquared <= 0.3 ? 'POC moving but not tracking a consistent direction (low R²) -- consistent with oscillation, not trend' : 'POC stable relative to the session\'s own price range');
+      }
+    }
+
+    // Initial balance extension: has price pushed meaningfully beyond the
+    // opening range in one direction?
+    if (this.initialBalanceHigh !== null && this.tickCountThisSession > this.initialBalanceTicks) {
+      const ibRange = Math.max(this.initialBalanceHigh - this.initialBalanceLow, prof.tickSize);
+      const extendedUp = ctx.currentPrice > this.initialBalanceHigh + ibRange * 0.5;
+      const extendedDown = ctx.currentPrice < this.initialBalanceLow - ibRange * 0.5;
+      if (extendedUp || extendedDown) {
+        scores.TRENDING += 1.5;
+        reasons.push(`Initial balance extended ${extendedUp ? 'upward' : 'downward'} beyond opening range`);
+      }
+    }
+
+    // Reference value area comparison: is the developing value area still
+    // overlapping the balance that was locked in earlier this session, or has
+    // it moved on entirely?
+    const ref = referenceValueArea;
+    if (ref && prof.vah > prof.val) {
+      const overlapLo = Math.max(ref.val, prof.val);
+      const overlapHi = Math.min(ref.vah, prof.vah);
+      const overlap = Math.max(0, overlapHi - overlapLo) / Math.max(ref.vah - ref.val, prof.tickSize);
+      if (overlap < 0.15) {
+        scores.TRENDING += 1;
+        reasons.push('Developing value area has migrated with almost no overlap versus the earlier reference balance');
+      } else if (overlap > 0.7) {
+        scores.BALANCED += 1;
+        reasons.push('Developing value area still substantially overlapping the earlier reference balance');
+      }
+    }
+
+    // Exhaustion: a poor (untapered) extreme on the side price is currently
+    // pressing into is a real, measured sign of a move running out of the
+    // participation needed to sustain it -- but only trust this once the
+    // profile has enough unique price levels for the taper comparison to be
+    // statistically meaningful. On a thin, fast-moving, mostly-single-visit
+    // profile the signal is noisy enough to fire on both sides at once, which
+    // is a contradiction (an auction can't have genuine excess failure on both
+    // extremes simultaneously) and is treated as noise, not a real signal.
+    const uniqueLevels = prof.volumeProfile.size;
+    if (uniqueLevels >= 15 && (prof.poorHigh !== prof.poorLow) && (prof.poorHigh || prof.poorLow)) {
+      scores.EXHAUSTION += 1.5;
+      reasons.push(`Poor ${prof.poorHigh ? 'high' : 'low'} detected -- extreme lacks the volume taper of genuine acceptance`);
+    }
+
+    // Volume expansion: a burst of volume well above the session's own recent
+    // average often marks a transition (breakout or capitulation) rather than
+    // steady-state balance or trend.
+    if (prof.runningVolume > 0 && this.tickCountThisSession > 20) {
+      const avgVolPerTick = prof.runningVolume / this.tickCountThisSession;
+      // Compare the last handful of time-profile dwell entries isn't available
+      // directly, so this uses running volume density as a coarse proxy.
+      if (avgVolPerTick > 0 && prof.runningVolume / Math.max(1, this.tickCountThisSession - 20) > avgVolPerTick * 1.8) {
+        scores.TRANSITION += 0.5;
+        reasons.push('Recent volume density elevated versus session average');
+      }
+    }
+
+    let bestState = 'BALANCED', bestScore = -1;
+    for (const [state, score] of Object.entries(scores)) {
+      if (score > bestScore) { bestScore = score; bestState = state; }
+    }
+    // No numeric confidence score is returned -- per design, classification
+    // strength is communicated only through how many independent reasons
+    // actually corroborate it. A single weak signal produces one reason; a
+    // well-supported read produces several, and callers (e.g. PlaybookValidator)
+    // can weigh that directly instead of trusting a manufactured percentage.
+    return { state: bestState, reasons };
+  }
+}
+
+/**
+ * PlaybookValidator
+ * Single responsibility: decide whether a given playbook is allowed to fire
+ * under the current auction state. Config-driven allow-list, no embedded
+ * market logic of its own.
+ */
+class PlaybookValidator {
+  constructor(allowedStates = {
+    OPENING_AUCTION_ROTATION: ['DISCOVERY', 'BALANCED', 'TRANSITION', 'TRENDING'],
+    BALANCED_AUCTION_ROTATION: ['BALANCED', 'TRANSITION'],
+    DOUBLE_DISTRIBUTION_ROTATION: ['TRANSITION', 'TRENDING', 'EXHAUSTION', 'BALANCED'],
+  }, { minReasonsToVeto = 3 } = {}) {
+    this.allowedStates = allowedStates;
+    // The macro state classifier is a second, independently-computed opinion
+    // layered on top of playbooks that already have their own real structural
+    // preconditions verified before they ever reach this stage. Vetoing on a
+    // single, uncorroborated reason means overriding a fully-qualified
+    // structural signal with weak evidence. No numeric confidence score is
+    // used for this -- only how many independent reasons actually support the
+    // classification. Below this count, defer to the playbook's own logic.
+    // Raised 2 -> 3 (2026-07-22): measured that a boundary test -- exactly the
+    // moment Balanced Auction Rotation is designed to fire -- routinely trips
+    // the classifier's OTHER sub-signals (initial-balance extension, value-
+    // area migration) at the same time as a real balance rotation, since
+    // testing the edge of value looks superficially similar to both. 2
+    // corroborating reasons was cheap enough to hit by that overlap alone,
+    // vetoing an already-qualified playbook on a coincidence rather than a
+    // genuine trend read. This didn't touch any playbook's own structural
+    // bar -- only how much agreement the second opinion needs before it's
+    // allowed to override a playbook that already qualified on its own terms.
+    this.minReasonsToVeto = minReasonsToVeto;
+  }
+
+  /** @returns {{approved: boolean, reason: string}} */
+  validate(playbookId, auctionState, reasons = []) {
+    const allowed = this.allowedStates[playbookId];
+    if (!allowed) return { approved: false, reason: `No auction-state policy defined for playbook "${playbookId}" -- default deny.` };
+    if (allowed.includes(auctionState)) return { approved: true, reason: `${playbookId} permitted under ${auctionState}.` };
+    if (reasons.length < this.minReasonsToVeto) {
+      return { approved: true, reason: `${playbookId} would be disabled under ${auctionState}, but only ${reasons.length} corroborating reason(s) support that read -- deferring to the playbook's own structural conditions.` };
+    }
+    return { approved: false, reason: `${playbookId} disabled during ${auctionState} auction (${reasons.length} corroborating reasons; requires one of: ${allowed.join(', ')}).` };
+  }
+}
+
+/**
+ * AuctionAcceptanceFilter
+ * Single responsibility: before permitting a fade-type trade (a trade whose
+ * thesis is that an extreme will NOT hold), determine whether price has
+ * actually accepted or rejected outside value, or is still only testing.
+ * Accepted outside value means the fade thesis is already wrong; rejected
+ * outside value means the fade is exactly the right read; testing means wait.
+ */
+class AuctionAcceptanceFilter {
+  constructor({ acceptanceZoneTicks = 2, acceptanceSeconds = 27.0 } = {}) {
+    this.acceptanceZoneTicks = acceptanceZoneTicks;
+    this.acceptanceSeconds = acceptanceSeconds;
+  }
+
+  /**
+   * @param {object} ctx - HierarchicalContext
+   * @param {number} testedBoundary - the specific price level whose acceptance
+   *   or rejection is under evaluation. This must be supplied explicitly by the
+   *   caller rather than re-derived from current price + direction: playbooks
+   *   like Opening Auction Rotation test the *previous* session's value area,
+   *   and by design only fire once price has already rotated back near/inside
+   *   value -- checking "is current price outside value" at that point would
+   *   always be false, which is the wrong question. The right question is
+   *   whether *that specific level* was accepted or rejected.
+   * @param {number} tickSize
+   * @returns {{accepted: boolean, fadeAllowed: boolean, reason: string}}
+   */
+  evaluate(ctx, testedBoundary, tickSize) {
+    if (testedBoundary === null || testedBoundary === undefined) {
+      return { accepted: false, fadeAllowed: false, reason: 'No tested boundary supplied -- nothing to evaluate acceptance against.' };
+    }
+    const zoneTolerance = this.acceptanceZoneTicks * tickSize;
+    // Recent dwell near the tested level, from the bounded ~45-second buffer --
+    // not the volume profile's lifetime-cumulative timeProfile, which never
+    // decays and would eventually mark almost any revisited level as
+    // permanently "accepted" no matter how long ago that dwell time actually
+    // happened.
+    const samples = ctx.recentPriceSamples;
+    let dwell = 0;
+    for (let i = 1; i < samples.length; i++) {
+      if (Math.abs(samples[i].price - testedBoundary) <= zoneTolerance) {
+        const dt = samples[i].time - samples[i - 1].time;
+        if (dt > 0) dwell += dt;
+      }
+    }
+    if (dwell >= this.acceptanceSeconds) {
+      return { accepted: true, fadeAllowed: false, reason: `Recent dwell at $${testedBoundary.toFixed(2)} (${dwell.toFixed(1)}s within the last ~2.5min) reads as genuine acceptance -- do not fade.` };
+    }
+    return { accepted: false, fadeAllowed: true, reason: `No sustained recent acceptance at $${testedBoundary.toFixed(2)} (${dwell.toFixed(1)}s dwell) -- fade allowed.` };
+  }
+}
+
+function structuralMinDistance(prof, price) {
+  // Proportional to price, not a flat few-dollar minimum -- a fixed few-tick floor
+  // is meaningless once price is in the tens of thousands (BTC scale), where real
+  // intraday noise routinely exceeds a flat few-dollar stop, choking trades before
+  // the actual rotation has a chance to develop.
+  return Math.max(prof.tickSize * 5, price * 0.00028);
+}
+
+function checkOpeningAuctionRotation(ctx, narrative, events) {
+  const prof = ctx.sessionProfile;
+  const htf = ctx.htf;
+  if (ctx.openingRotationFired) return null; // still one signal per session, just not one-shot-at-the-open anymore
+  if (htf.previousPoc === null || htf.previousVah === null || htf.previousHigh === null) return null;
+
+  // Execution window: this playbook is eligible for a stretch after the open, not
+  // only the literal opening print. Scaled to this simulator's compressed session
+  // length as an analogy to "first ~120 minutes of a ~24h session" -- price often
+  // spends real time consolidating at an extreme before rotation confirms.
+  const secondsSinceOpen = ctx.currentTime - (ctx.sessionOpenTime || ctx.currentTime);
+  const openWindowSeconds = 60;
+  if (secondsSinceOpen > openWindowSeconds) return null;
+
+  const p = ctx.currentPrice;
+
+  // Expanded trigger zones: not just the value area edge, but the full reaction
+  // band out to the previous session's absolute extreme on that side. A price
+  // that opens beyond the value area entirely -- out near yesterday's high or
+  // low -- is still a valid short/long setup counter-rotating back into range.
+  const inShortZone = p >= htf.previousVah && p <= htf.previousHigh;
+  const inLongZone = p <= htf.previousVal && p >= htf.previousLow;
+  if (ctx.openingZoneSide === null) {
+    // First zone visited within the window locks in as the opening reaction --
+    // a later excursion into the opposite zone is a separate, unrelated event,
+    // not part of this session-open thesis.
+    if (inShortZone) { ctx.openingZoneSide = 'short'; ctx.openingZoneExtreme = p; }
+    else if (inLongZone) { ctx.openingZoneSide = 'long'; ctx.openingZoneExtreme = p; }
+  } else if (ctx.openingZoneSide === 'short' && inShortZone) {
+    ctx.openingZoneExtreme = Math.max(ctx.openingZoneExtreme, p);
+  } else if (ctx.openingZoneSide === 'long' && inLongZone) {
+    ctx.openingZoneExtreme = Math.min(ctx.openingZoneExtreme, p);
+  }
+  if (ctx.openingZoneSide === null) return null; // never visited a reaction zone this window
+  const testedUpper = ctx.openingZoneSide === 'short';
+  const boundaryPrice = testedUpper ? htf.previousVah : htf.previousVal;
+
+  // Dynamic, two-stage objective: if price is rotating back from *outside* the
+  // value area (out near the profile extreme), the first logical destination is
+  // the value area boundary itself, not the far deeper POC. Crucially, this must
+  // be confirmed by *retracement from the extreme while still outside/at the
+  // boundary* -- waiting for a full cross back through the boundary (as the
+  // at-edge case does) would already consume the first-stage target itself,
+  // leaving nothing ahead of price. Only when price never went meaningfully
+  // beyond the boundary does the deeper POC become the direct objective,
+  // confirmed the original way: crossing back to the value side.
+  const outsideMargin = Math.max(prof.tickSize * 2, (htf.previousHigh - htf.previousVah) * 0.15, (htf.previousVal - htf.previousLow) * 0.15);
+  const enteredOutsideValue = testedUpper
+    ? (ctx.openingZoneExtreme > htf.previousVah + outsideMargin)
+    : (ctx.openingZoneExtreme < htf.previousVal - outsideMargin);
+
+  const minDistance = structuralMinDistance(prof, p);
+  let objective, objectiveLabel, confirmed, invalidation;
+  if (enteredOutsideValue) {
+    const retraceMargin = Math.max(prof.tickSize * 2, outsideMargin * 0.5);
+    confirmed = testedUpper
+      ? (p < ctx.openingZoneExtreme - retraceMargin && p >= htf.previousVah - prof.tickSize)
+      : (p > ctx.openingZoneExtreme + retraceMargin && p <= htf.previousVal + prof.tickSize);
+    objective = boundaryPrice;
+    objectiveLabel = 'Previous Session Value Area (first stage)';
+    invalidation = testedUpper ? Math.max(ctx.openingZoneExtreme, p) + minDistance : Math.min(ctx.openingZoneExtreme, p) - minDistance;
+  } else {
+    confirmed = testedUpper ? (p < boundaryPrice - prof.tickSize * 0.5) : (p > boundaryPrice + prof.tickSize * 0.5);
+    objective = htf.previousPoc;
+    objectiveLabel = 'Previous Session POC';
+    invalidation = testedUpper ? boundaryPrice + minDistance : boundaryPrice - minDistance;
+  }
+  if (!confirmed) return null;
+
+  const objectiveMargin = prof.tickSize * 2;
+  const objectiveStillAhead = testedUpper ? (objective < p - objectiveMargin) : (objective > p + objectiveMargin);
+  if (!objectiveStillAhead) return null;
+
+  ctx.openingRotationFired = true;
+  const sideWord = testedUpper ? 'sellers' : 'buyers';
+  const zoneWord = enteredOutsideValue ? `outside the value area, between the prior VAH and the session high` : `at the value area edge`;
+  const confirmWord = enteredOutsideValue ? 'retracing from the extreme rather than extending further' : 'rotating back across the boundary rather than accepting beyond it';
+  return {
+    id: 'OPENING_AUCTION_ROTATION',
+    title: 'Opening Auction Rotation',
+    purpose: "The session opened against the previous session's range. This playbook adjudicates whether that prior structure still holds.",
+    preconditions: [
+      "Previous session's profile (High / VAH / POC / VAL / Low) exists as reference",
+      `Within the first ${openWindowSeconds}s of this session (currently ${secondsSinceOpen.toFixed(0)}s in)`,
+      `Price traded ${zoneWord} ($${p.toFixed(2)})`,
+      `Confirmed ${confirmWord}`,
+    ],
+    control: testedUpper ? 'Responsive Sellers' : 'Responsive Buyers',
+    narrative: `Price traded ${zoneWord} of the previous session's structure and is now ${confirmWord}. Responsive ${sideWord} are defending the prior range.`,
+    evolution: ['Open Against Prior Range', 'Reaction Zone Tested', 'Rotation Confirmed', enteredOutsideValue ? 'Rotation Toward Prior Value Area' : 'Rotation Toward Previous POC'],
+    evolutionStage: 2,
+    objectiveLabel,
+    activation: `Confirmed while trading in the reaction zone within the first ${openWindowSeconds}s of the session, once the rotation itself is verified.`,
+    invalidationText: `Acceptance develops at the extreme instead of rotating back, or value migrates beyond the prior distribution entirely.`,
+    testedBoundary: boundaryPrice,
+    execution: { direction: testedUpper ? 'SHORT' : 'LONG', entry: p, invalidation, objective },
+  };
+}
+
+function checkBalancedAuctionRotation(ctx, narrative) {
+  const prof = ctx.sessionProfile;
+  if (narrative.state !== AuctionState.BALANCED_EQUILIBRIUM) return null;
+  if (narrative.control !== MarketControl.UPPER_RESPONSIVE && narrative.control !== MarketControl.LOWER_RESPONSIVE) return null;
+  const upper = narrative.control === MarketControl.UPPER_RESPONSIVE;
+  const minDistance = structuralMinDistance(prof, ctx.currentPrice);
+  const rawInvalidation = upper ? prof.vah + (prof.vah - prof.poc) * 0.5 : prof.val - (prof.poc - prof.val) * 0.5;
+  const invalidation = upper ? Math.max(rawInvalidation, ctx.currentPrice + minDistance) : Math.min(rawInvalidation, ctx.currentPrice - minDistance);
+  const sideWord = upper ? 'sellers' : 'buyers';
+  return {
+    id: 'BALANCED_AUCTION_ROTATION',
+    title: 'Balanced Auction Rotation',
+    purpose: 'Balance is established. A boundary test without acceptance signals responsive defense of existing value.',
+    preconditions: [
+      `Genuine value area exists ($${prof.val.toFixed(2)} – $${prof.vah.toFixed(2)})`,
+      'Auction is in Balanced Equilibrium',
+      `${upper ? 'Upper' : 'Lower'} edge of value just tested`,
+    ],
+    control: upper ? 'Responsive Sellers' : 'Responsive Buyers',
+    narrative: `The developing value area ($${prof.val.toFixed(2)} – $${prof.vah.toFixed(2)}) has been tested at its ${upper ? 'upper' : 'lower'} edge without building acceptance. Responsive ${sideWord} absorbed the push rather than allowing a re-negotiation of value.`,
+    evolution: ['Balance Established', 'Boundary Tested', 'No Acceptance — Responsive Confirmed', 'Rotation Toward Opposite Value Area Edge'],
+    evolutionStage: 2,
+    // FIX (R:R squeeze): capping the objective at POC made the target distance on a
+    // tight range day equal to or smaller than the structural stop distance beyond
+    // the boundary, producing R:R < 1.0 -- which either got vetoed by a strict R:R
+    // filter or forced an artificially tight stop that instant-stopped on tick noise.
+    // The opposite value-area edge is the actual auction-theory destination for a
+    // rotation anyway (fade the extreme, rotate to the other side of value), and it
+    // restores a workable R:R without touching the stop at all.
+    objectiveLabel: 'Opposite Value Area Boundary',
+    activation: `Confirmed the instant the ${upper ? 'upper' : 'lower'} boundary failed to build time-at-price acceptance.`,
+    invalidationText: 'Acceptance develops at the tested boundary, or new business forms outside the current value area.',
+    testedBoundary: upper ? prof.vah : prof.val,
+    execution: { direction: upper ? 'SHORT' : 'LONG', entry: ctx.currentPrice, invalidation, objective: upper ? prof.val : prof.vah },
+  };
+}
+
+function checkDoubleDistributionRotation(ctx, narrative, events) {
+  const prof = ctx.sessionProfile;
+  if (!prof.isBimodal || prof.distributionGapPrice === null || prof.secondaryPoc === null) return null;
+  const gap = prof.distributionGapPrice;
+  const p = ctx.currentPrice;
+  const minDistance = structuralMinDistance(prof, p);
+  const lowerPoc = Math.min(prof.poc, prof.secondaryPoc);
+  const upperPoc = Math.max(prof.poc, prof.secondaryPoc);
+
+  // Hysteresis zones: "home" is close to one distribution's own POC, "gap" is
+  // at the LVN itself, and everything between is "transit" -- a no-man's-land
+  // where no state transition happens. Home and gap are never adjacent, so
+  // ordinary tick-to-tick noise near the midpoint can't flip the state back
+  // and forth the way a pure instantaneous nearest-POC comparison did before
+  // (that produced repeated spurious signal duplication right at the gap).
+  const homeMargin = Math.max((gap - lowerPoc) * 0.25, prof.tickSize * 3);
+  const inHomeLower = p <= lowerPoc + homeMargin;
+  const inHomeUpper = p >= upperPoc - homeMargin;
+  const inGapZone = Math.abs(p - gap) <= prof.tickSize;
+
+  const s = ctx.ddrState;
+  if (inHomeLower) {
+    if (s !== 'home_lower') { ctx.ddrState = 'home_lower'; ctx.ddrApproachFired = false; ctx.ddrRejectionFired = false; }
+  } else if (inHomeUpper) {
+    if (s !== 'home_upper') { ctx.ddrState = 'home_upper'; ctx.ddrApproachFired = false; ctx.ddrRejectionFired = false; }
+  } else if (inGapZone) {
+    if (s === 'home_lower' || s === 'transit_from_lower') ctx.ddrState = 'gap_from_lower';
+    else if (s === 'home_upper' || s === 'transit_from_upper') ctx.ddrState = 'gap_from_upper';
+    // if arriving at the gap with no clear prior side (e.g. right at session
+    // start), leave state untouched rather than guessing.
+  } else {
+    // transit: only meaningful as a continuation of whichever side we left
+    // home from -- if we're coming from a home state, tag the direction of
+    // travel; otherwise leave untouched (e.g. mid-approach already).
+    if (s === 'home_lower') ctx.ddrState = 'transit_from_lower';
+    else if (s === 'home_upper') ctx.ddrState = 'transit_from_upper';
+  }
+
+  const state = ctx.ddrState;
+  if (state === 'transit_from_lower' || state === 'transit_from_upper') {
+    if (ctx.ddrApproachFired) return null;
+    const fromLower = state === 'transit_from_lower';
+    const direction = fromLower ? 'LONG' : 'SHORT';
+    const objectiveMargin = prof.tickSize * 2;
+    const objectiveStillAhead = fromLower ? (gap > p + objectiveMargin) : (gap < p - objectiveMargin);
+    if (!objectiveStillAhead) return null;
+    ctx.ddrApproachFired = true;
+    const ownPoc = fromLower ? lowerPoc : upperPoc;
+    const invalidation = fromLower ? Math.min(ownPoc, p) - minDistance : Math.max(ownPoc, p) + minDistance;
+    return {
+      id: 'DOUBLE_DISTRIBUTION_ROTATION',
+      title: 'Double Distribution Rotation',
+      purpose: 'A single auction has split into two accepted distributions. Price developing from one toward the connecting Low Volume Node is unfinished business seeking the gap.',
+      preconditions: [
+        'Second distribution structurally confirmed (bimodal profile)',
+        `Low Volume Node identified between the two distributions ($${gap.toFixed(2)})`,
+        `Price developing from the ${fromLower ? 'lower' : 'upper'} distribution toward the gap`,
+      ],
+      control: direction === 'LONG' ? 'Initiative Buyers' : 'Initiative Sellers',
+      narrative: `Price is moving from the ${fromLower ? 'lower' : 'upper'} distribution's Point of Control toward the Low Volume Node near $${gap.toFixed(2)}. The gap is unfinished business the auction is likely to test.`,
+      evolution: ['Second Distribution Accepted', 'Price Developing Toward Gap', 'Approaching Low Volume Node', 'Testing the Gap'],
+      evolutionStage: 1,
+      objectiveLabel: 'Low Volume Node / Gap',
+      activation: `Confirmed while price progresses from the ${fromLower ? 'lower' : 'upper'} distribution's POC toward the gap without having reached it yet.`,
+      invalidationText: 'Price retreats back into its originating distribution before reaching the gap.',
+      testedBoundary: gap,
+      execution: { direction, entry: p, invalidation, objective: gap },
+    };
+  }
+
+  if (state === 'gap_from_lower' || state === 'gap_from_upper') {
+    if (ctx.ddrRejectionFired) return null;
+    const zoneTime = prof.timeInZone(gap, 1);
+    const acceptanceThreshold = 6.0; // shorter than the boundary threshold -- a gap is a thinner target
+    if (zoneTime >= acceptanceThreshold) return null; // building acceptance, not rejecting
+    const fromLower = state === 'gap_from_lower';
+    const ownPoc = fromLower ? lowerPoc : upperPoc;
+    const direction = fromLower ? 'SHORT' : 'LONG'; // back the way it came
+    const invalidation = direction === 'SHORT' ? gap + minDistance : gap - minDistance;
+    ctx.ddrRejectionFired = true;
+    return {
+      id: 'DOUBLE_DISTRIBUTION_ROTATION',
+      title: 'Double Distribution Rotation',
+      purpose: 'Price reached the Low Volume Node connecting two accepted distributions. Failed acceptance there means it rejects back toward the distribution it came from.',
+      preconditions: [
+        'Second distribution structurally confirmed (bimodal profile)',
+        `Low Volume Node identified between the two distributions ($${gap.toFixed(2)})`,
+        `Price reached the gap from the ${fromLower ? 'lower' : 'upper'} distribution`,
+      ],
+      control: direction === 'SHORT' ? 'Responsive Sellers' : 'Responsive Buyers',
+      narrative: `Price reached the Low Volume Node near $${gap.toFixed(2)} and has not built the time-at-price required for acceptance there. The gap remains unfinished business; the auction is rejecting back toward the ${fromLower ? 'lower' : 'upper'} distribution it came from.`,
+      evolution: ['Second Distribution Accepted', 'Price Developing Toward Gap', 'Rejected Inside Node', 'Rotation Back to Originating Distribution'],
+      evolutionStage: 3,
+      objectiveLabel: "Originating Distribution's POC",
+      activation: 'Confirmed while price sits inside the Low Volume Node without yet building acceptance there.',
+      invalidationText: 'Acceptance develops inside the Low Volume Node, or a new third distribution begins forming before the objective is reached.',
+      testedBoundary: gap,
+      execution: { direction, entry: p, invalidation, objective: ownPoc },
+    };
+  }
+  return null;
+}
+
+// Execution filter: intercepts every playbook proposal before it becomes a live
+// signal. Addresses two confirmed, measured defects:
+// 1) Stress-testing this engine over 940 signals showed 97.8% had a
+//    risk:reward ratio below 1.0 (average 0.337) -- stop distance is a fixed
+//    structural floor (~$17-18 at BTC price levels) while target distance was
+//    only guaranteed to clear a ~$2 minimum separation from entry.
+// 2) A fixed few-tick cooldown-zone tolerance failed to catch a reported
+//    flip-chop sequence (LONG stopped out, SHORT opened 2s later $5.51 away)
+//    because the entries were wider apart than the tolerance -- confirmed by
+//    reproducing that exact scenario against the zone check before fixing it.
+class ExecutionFilter {
+  constructor({ minRR = 1.0, mode = 'tighten_capped', minStopFloor = 35, cooldownSeconds = 60, cooldownZoneTicks = 3,
+                minProfitTarget = 5.0, maxConsecutiveLosses = 3, dailyLossLimit = null } = {}) {
+    this.minRR = minRR;
+    // 'reject'         -- drop any proposal below minRR outright. Correct in
+    //                     principle (stops belong at structural invalidation,
+    //                     not wherever makes a ratio look acceptable) but in
+    //                     practice this rejects the majority of raw proposals,
+    //                     since many structurally valid setups simply start
+    //                     below 1.0 R:R before any adjustment.
+    // 'tighten_stop'   -- opt-in only. Unconditionally shrinks the stop to
+    //                     match the target. This is the mode verified to have
+    //                     produced noise-level stops (12-31 pts, stopDist ==
+    //                     targetDist) that stopped out in under a second.
+    //                     Available for anyone who wants it, not the default.
+    // 'tighten_capped' -- DEFAULT. Same shrink as tighten_stop, but only when
+    //                     the resulting stop stays at or above minStopFloor --
+    //                     a distance no journaled noise-stop ever reached.
+    //                     Below that floor, tightening would recreate the
+    //                     documented defect, so it rejects instead. This is
+    //                     what actually reconciles v8's trade frequency with
+    //                     the stop-distortion fix: most proposals just below
+    //                     1.0 R:R still clear the floor once tightened and are
+    //                     kept, while only the genuinely too-tight ones (the
+    //                     ones that caused the original problem) are dropped.
+    this.mode = mode;
+    this.minStopFloor = minStopFloor;
+    this.cooldownSeconds = cooldownSeconds;
+    // Floor for the cooldown zone -- used only when no value-area width is
+    // available yet (e.g. very early in a session). Once a real value area
+    // exists, the zone check below uses its actual width instead: a fixed few-
+    // tick tolerance is blind to the auction's own structure and will not catch
+    // a flip-chop that happens to land a few dollars away but still squarely
+    // inside the same developing value area.
+    this.cooldownZoneTicks = cooldownZoneTicks;
+    // Minimum absolute distance (in price units, e.g. dollars) the target must
+    // clear from entry, independent of the R:R ratio. A trade can pass R:R 1:1
+    // and still be economically pointless if both stop and target are only a
+    // couple of dollars wide -- fees, latency, and slippage can eat the entire
+    // target before it's a real edge.
+    this.minProfitTarget = minProfitTarget;
+    // Circuit breakers. Deliberately NOT included: spread/slippage filters --
+    // this simulator has no order book or bid-ask data to check them against,
+    // and fabricating that check would be worse than omitting it.
+    this.maxConsecutiveLosses = maxConsecutiveLosses;
+    this.dailyLossLimit = dailyLossLimit; // null = disabled
+    this.consecutiveLosses = 0;
+    this.dailyPnl = 0;
+    this.tradingHalted = false;
+    this.haltReason = null;
+    // History of recently closed trades, for the chop guard: { side, entry, exit, time }
+    this.recentZones = [];
+    // Same-side repeated-failure memory. The zone-based cooldown above only ever
+    // checked OPPOSITE-side re-entries into the same price zone (built for the
+    // flip-chop case). It gave zero protection against the much more common
+    // failure mode: fading the SAME side again and again at a NEW, higher (or
+    // lower) level as an auction persistently trends -- each attempt looks like
+    // a fresh opportunity because the entry price is different every time, even
+    // though it's the same thesis failing for the same reason. This tracks
+    // consecutive losses per side and clears only on a win or a real POC shift,
+    // reusing the exact same structural-shift math as the zone-cooldown check.
+    this.sameSideLossStreak = { LONG: 0, SHORT: 0 };
+    this.lastLossSnapshot = { LONG: null, SHORT: null };
+  }
+
+  /** Call once per new trading day/session to reset the daily circuit breaker.
+   * Previously this cleared tradingHalted but left consecutiveLosses untouched,
+   * so a session rotation let exactly one more loss slip through before
+   * re-halting -- the halt-clear and its own counter were inconsistent. */
+  resetDaily() {
+    this.dailyPnl = 0;
+    this.tradingHalted = false;
+    this.haltReason = null;
+    this.consecutiveLosses = 0;
+  }
+
+  /** New session means the auction has already fully reset -- any zone from
+   * the prior session is definitionally stale and shouldn't gate anything. */
+  resetReentryGuard() {
+    this.recentZones = [];
+    this.sameSideLossStreak = { LONG: 0, SHORT: 0 };
+    this.lastLossSnapshot = { LONG: null, SHORT: null };
+  }
+
+  /** Call whenever a trade closes, with its realized P&L, to drive the circuit breakers. */
+  recordOutcome(pnl) {
+    this.dailyPnl += pnl;
+    if (pnl < 0) this.consecutiveLosses++;
+    else this.consecutiveLosses = 0;
+    if (this.maxConsecutiveLosses !== null && this.consecutiveLosses >= this.maxConsecutiveLosses) {
+      this.tradingHalted = true;
+      this.haltReason = `${this.consecutiveLosses} consecutive losses -- trading paused.`;
+    }
+    if (this.dailyLossLimit !== null && this.dailyPnl <= -Math.abs(this.dailyLossLimit)) {
+      this.tradingHalted = true;
+      this.haltReason = `Daily loss limit reached (${this.dailyPnl.toFixed(2)}) -- trading halted for the session.`;
+    }
+  }
+
+  // Call whenever a trade actually closes (win, loss, or manual) so the
+  // re-entry guard knows this zone was just active, and snapshots the
+  // structure at that moment so later proposals can be checked against
+  // whether the auction has actually moved on -- not just whether enough
+  // clock time has passed.
+  recordClosedTrade(side, entryPrice, exitPrice, timeSeconds, structuralSnapshot, won) {
+    this.recentZones.push({ side, entry: entryPrice, exit: exitPrice, time: timeSeconds, snapshot: structuralSnapshot });
+    if (this.recentZones.length > 20) this.recentZones.shift();
+
+    if (won) {
+      // A win on this side clears the "this fade doesn't work here" memory --
+      // the thesis was just validated, so there's nothing left to protect against.
+      this.sameSideLossStreak[side] = 0;
+      this.lastLossSnapshot[side] = null;
+      return;
+    }
+    const prior = this.lastLossSnapshot[side];
+    if (prior && structuralSnapshot) {
+      const vaWidth = Math.max(prior.vah - prior.val, 0.01);
+      const pocShift = Math.abs(structuralSnapshot.poc - prior.poc) / vaWidth;
+      // Same threshold as the zone-cooldown check: a real POC shift means this
+      // is a genuinely new auction location, not a repeat of the same failed idea.
+      this.sameSideLossStreak[side] = pocShift > 0.35 ? 1 : this.sameSideLossStreak[side] + 1;
+    } else {
+      this.sameSideLossStreak[side] = (this.sameSideLossStreak[side] || 0) + 1;
+    }
+    this.lastLossSnapshot[side] = structuralSnapshot;
+  }
+
+  /** True once the same side has lost repeatedly at what's structurally still
+   * the same auction location -- the auction has already answered this
+   * question for now, and asking it again isn't a new opportunity. */
+  _sameSideExhausted(proposal) {
+    const side = proposal.execution.direction;
+    return (this.sameSideLossStreak[side] || 0) >= 2;
+  }
+
+  // Re-entry protection, structural rather than time-based. Blocks an
+  // opposite-side proposal landing inside the same zone as a recently-closed
+  // trade UNLESS the auction structure has materially changed since that
+  // trade closed: the value area has shifted, the POC has migrated, or a new
+  // session has started. A trade closing and the market immediately handing
+  // back the exact same structure it just closed against is the chop pattern
+  // this exists to catch; once the structure has genuinely moved on, there is
+  // a new opportunity, not a repeat of the old one, and blocking it would
+  // cost a legitimate trade for no reason.
+  _inCooldown(proposal, ctx) {
+    const prof = ctx.sessionProfile;
+    for (const z of this.recentZones) {
+      const opposite = z.side !== proposal.execution.direction;
+      if (!opposite) continue;
+      const snap = z.snapshot;
+      if (!snap) continue;
+      const vaWidthAtClose = Math.max(snap.vah - snap.val, prof.tickSize);
+      const vahShift = Math.abs(prof.vah - snap.vah) / vaWidthAtClose;
+      const valShift = Math.abs(prof.val - snap.val) / vaWidthAtClose;
+      const pocShift = Math.abs(prof.poc - snap.poc) / vaWidthAtClose;
+      const structuralChange = vahShift > 0.35 || valShift > 0.35 || pocShift > 0.35;
+      if (structuralChange) continue; // auction has moved on -- this is a new opportunity, not a repeat
+      const zoneLo = Math.min(z.entry, z.exit);
+      const zoneHi = Math.max(z.entry, z.exit);
+      const structuralPad = vaWidthAtClose;
+      const withinZone = proposal.execution.entry >= zoneLo - structuralPad && proposal.execution.entry <= zoneHi + structuralPad;
+      if (withinZone) {
+        this._lastRejectionReason = `Cooldown: an opposite-side (${z.side}) trade closed in this same zone too recently, and the value area hasn't shifted enough since (< 35% of its width) to call this a new opportunity.`;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Requirement 2 & the minimum-profit floor: R:R filter, minimum profit
+  // distance, and dynamic stop tightening, applied together.
+  _applyRiskReward(proposal) {
+    const ex = proposal.execution;
+    const stopDist = Math.abs(ex.entry - ex.invalidation);
+    const targetDist = Math.abs(ex.objective - ex.entry);
+    if (stopDist <= 0) return null; // degenerate, shouldn't happen but never divide by zero
+
+    // Minimum profit floor: independent of the R:R ratio, the absolute distance
+    // to target must clear a configurable floor (default $5 on BTC). A trade
+    // can pass R:R 1:1 with a $2 stop and $2 target and still be pointless once
+    // fees, latency, and slippage are accounted for -- there's no ratio fix for
+    // a target that's simply too close to be worth the round trip.
+    if (targetDist < this.minProfitTarget) {
+      this._lastRejectionReason = `Target distance ${targetDist.toFixed(2)} is below the minimum profit floor of ${this.minProfitTarget} -- too close to be worth the round trip after costs.`;
+      return null;
+    }
+
+    const rr = targetDist / stopDist;
+    if (rr >= this.minRR) return proposal; // already qualifies, nothing to do
+
+    if (this.mode === 'reject') {
+      this._lastRejectionReason = `R:R ${rr.toFixed(2)} is below the minimum ${this.minRR} -- skipped rather than distorting the structural stop to force it.`;
+      return null;
+    }
+
+    // Stop distance that WOULD force exactly minRR. Example from the reported
+    // case: target 2.63, stop 19.74 (R:R 0.13) -> new stop distance 2.63 (R:R
+    // 1.0) if minRR is 1.0. The direction of the move is preserved; only the
+    // magnitude shrinks.
+    const newStopDist = targetDist / this.minRR;
+
+    if (this.mode === 'tighten_capped' && newStopDist < this.minStopFloor) {
+      // Tightening all the way to minRR would land below the noise floor --
+      // this is exactly the case that produced sub-second stop-outs. Reject
+      // instead of forcing it, but only THIS narrower slice of proposals,
+      // not every proposal under minRR the way plain 'reject' does.
+      this._lastRejectionReason = `Tightening to R:R ${this.minRR} would need a ${newStopDist.toFixed(2)}-wide stop, below the ${this.minStopFloor} noise floor -- skipped rather than reproducing a noise-level stop.`;
+      return null;
+    }
+
+    // tighten_stop (unconditional) or tighten_capped (floor cleared): shrink
+    // the stop to newStopDist.
+    const direction = ex.direction === 'LONG' ? -1 : 1; // stop sits below entry for LONG, above for SHORT
+    const tightenedInvalidation = ex.entry + direction * newStopDist;
+    return {
+      ...proposal,
+      execution: { ...ex, invalidation: tightenedInvalidation },
+      riskAdjusted: true,
+      originalInvalidation: ex.invalidation,
+    };
+  }
+
+  // Main entry point: run every proposal from the playbook registry through all
+  // three checks before it's allowed to become a live signal. _lastRejectionReason
+  // is stashed by whichever check vetoes it, so callers with only the boolean
+  // pass/fail (like the pipeline's stage3) can still surface a SPECIFIC reason
+  // instead of guessing between "RR too low" and "cooldown" after the fact.
+  apply(proposals, ctx) {
+    this._lastRejectionReason = null;
+    if (this.tradingHalted) { this._lastRejectionReason = this.haltReason; return []; }
+    const passed = [];
+    for (const p of proposals) {
+      if (this._inCooldown(p, ctx)) continue;
+      if (this._sameSideExhausted(p)) {
+        this._lastRejectionReason = `Same-side exhausted: ${p.execution.direction} has already lost ${this.sameSideLossStreak[p.execution.direction]} times in a row at this structural location without the POC moving on.`;
+        continue;
+      }
+      const adjusted = this._applyRiskReward(p);
+      if (adjusted) passed.push(adjusted);
+    }
+    return passed;
+  }
+}
+
+class PlaybookRegistry {
+  // Order = priority when more than one playbook's preconditions are met on the
+  // same tick. Each returns null unless every structural precondition holds --
+  // there is no partial-credit matching.
+  scan(narrative, ctx, events) {
+    const proposals = [];
+    const opening = checkOpeningAuctionRotation(ctx, narrative, events);
+    if (opening) proposals.push(opening);
+    const balanced = checkBalancedAuctionRotation(ctx, narrative);
+    if (balanced) proposals.push(balanced);
+    const doubleDist = checkDoubleDistributionRotation(ctx, narrative, events);
+    if (doubleDist) proposals.push(doubleDist);
+    // Defense-in-depth: never let an execution profile out with its objective on
+    // the wrong side of entry (a LONG target below entry, or a SHORT target above
+    // entry). That would make "hitting target" structurally adverse instead of
+    // favorable -- a real bug found in Opening Auction Rotation's frozen-reference
+    // objective outrunning a fast-moving entry price. Each check function now
+    // guards against producing this itself, but this filter is the single point
+    // that guarantees it regardless of which function a future edit touches.
+    return proposals.filter(p => {
+      const ex = p.execution;
+      const valid = ex.direction === 'LONG' ? ex.objective > ex.entry : ex.objective < ex.entry;
+      return valid;
+    });
+  }
+}
+
+/**
+ * ExecutionPipeline
+ * Chains the four independent modules with veto authority at every stage:
+ *   Signal -> Auction State -> Playbook Validator -> Acceptance Filter -> Risk Filter -> approved
+ * Every rejection is logged with the exact stage and reason so it's auditable,
+ * not just silently dropped.
+ */
+/**
+ * canExecutePlaybook(playbook, side, ctx)
+ * Order-flow confirmation gate, as requested -- with one deliberate, disclosed
+ * limitation: this engine has no bid/ask, aggressor-side, or true delta data.
+ * It never saw a real order book, so it cannot honestly report "delta
+ * supports the trade" or "no absorption against the trade" -- those specific
+ * claims would be fabricated. What IS real and available is participation
+ * volume at the tested level, which is a legitimate (if partial) proxy for
+ * the same underlying question: is real participation showing up to support
+ * this entry, or is it happening on thin, unconvincing volume?
+ * @returns {{pass: boolean, reason: string}}
+ */
+function canExecutePlaybook(playbook, side, ctx) {
+  const prof = ctx.sessionProfile;
+  const p = ctx.currentPrice;
+  const snapped = prof.snap(p);
+  const localVolume = prof.volumeProfile.get(snapped) || 0;
+  const avgVolumePerLevel = prof.volumeProfile.size > 0 ? prof.runningVolume / prof.volumeProfile.size : 0;
+
+  if (avgVolumePerLevel <= 0) {
+    return { pass: false, reason: 'No volume history yet to confirm participation -- wait.' };
+  }
+  // Thin participation: this level is carrying meaningfully less volume than
+  // the session's own average, which is the closest honest proxy this engine
+  // has to "no real interest showing up to support this entry."
+  if (localVolume < avgVolumePerLevel * 0.35) {
+    return { pass: false, reason: `Thin participation at this level (${localVolume.toFixed(2)} vs session avg ${avgVolumePerLevel.toFixed(2)}) -- volume does not confirm the trade.` };
+  }
+  // A poor extreme on the side this trade would be fading is a real, measured
+  // absorption-adjacent signal: it means the edge lacks the volume taper that
+  // genuine two-sided business leaves behind.
+  if (side === 'LONG' && prof.poorLow) {
+    return { pass: false, reason: 'Poor low detected on the side being faded -- lacks the volume signature of genuine rejection.' };
+  }
+  if (side === 'SHORT' && prof.poorHigh) {
+    return { pass: false, reason: 'Poor high detected on the side being faded -- lacks the volume signature of genuine rejection.' };
+  }
+  return { pass: true, reason: `Participation at this level (${localVolume.toFixed(2)}) confirms relative to session average (${avgVolumePerLevel.toFixed(2)}); no poor-extreme absorption signal on the ${side} side.` };
+}
+
+class ExecutionPipeline {
+  constructor({ stateEngine, playbookValidator, acceptanceFilter, riskFilter, enableOrderFlowFilter = true } = {}) {
+    this.stateEngine = stateEngine;
+    this.playbookValidator = playbookValidator;
+    this.acceptanceFilter = acceptanceFilter;
+    this.riskFilter = riskFilter;
+    // Every additional independent veto stage compounds multiplicatively with
+    // the others -- measured directly: adding this stage cut approvals from
+    // 258 to 3 across the same 225,000-tick stress test. Tied to the same
+    // strictness choice as the risk filter rather than being an always-on
+    // extra gate that silently reproduces the "not executing any trades"
+    // problem regardless of what the risk filter is set to.
+    this.enableOrderFlowFilter = enableOrderFlowFilter;
+    this.log = []; // structured rejection/approval log, bounded below
+  }
+
+  _pushLog(entry) {
+    this.log.push(entry);
+    if (this.log.length > 300) this.log.shift();
+  }
+
+  /**
+   * @param {object[]} rawProposals - playbook proposals for this tick
+   * @param {object} ctx - HierarchicalContext
+   * @param {{poc:number,vah:number,val:number}|null} referenceValueArea
+   * @param {number} currentTimeSeconds
+   * @param {number} tickSize
+   * @returns {{approved: object[], stateResult: object}}
+   */
+  run(rawProposals, ctx, referenceValueArea, currentTimeSeconds, tickSize) {
+    const stateResult = this.stateEngine.classify(ctx, referenceValueArea);
+    const approved = [];
+
+    for (const proposal of rawProposals) {
+      const stage1 = this.playbookValidator.validate(proposal.id, stateResult.state, stateResult.reasons);
+      if (!stage1.approved) {
+        this._pushLog({ time: currentTimeSeconds, stage: 'PLAYBOOK', playbook: proposal.id, state: stateResult.state, reasonCount: stateResult.reasons.length, approved: false, reason: stage1.reason });
+        continue;
+      }
+
+      const stage2 = this.acceptanceFilter.evaluate(ctx, proposal.testedBoundary, tickSize);
+      if (!stage2.fadeAllowed) {
+        this._pushLog({ time: currentTimeSeconds, stage: 'ACCEPTANCE', playbook: proposal.id, approved: false, reason: stage2.reason });
+        continue;
+      }
+
+      const stage2b = this.enableOrderFlowFilter ? canExecutePlaybook(proposal.id, proposal.execution.direction, ctx) : { pass: true, reason: 'Order-flow filter disabled in practice mode.' };
+      if (!stage2b.pass) {
+        this._pushLog({ time: currentTimeSeconds, stage: 'ORDER_FLOW', playbook: proposal.id, approved: false, reason: stage2b.reason });
+        continue;
+      }
+
+      const stage3 = this.riskFilter.apply([proposal], ctx);
+      if (stage3.length === 0) {
+        const why = this.riskFilter._lastRejectionReason || 'Rejected by the risk filter for an unspecified reason -- this indicates a gap in reason reporting, not a real unknown cause.';
+        this._pushLog({ time: currentTimeSeconds, stage: 'RISK', playbook: proposal.id, approved: false, reason: why });
+        continue;
+      }
+
+      this._pushLog({ time: currentTimeSeconds, stage: 'APPROVED', playbook: proposal.id, state: stateResult.state, reasonCount: stateResult.reasons.length, approved: true, reason: `${stage1.reason} ${stage2.reason}` });
+      approved.push(stage3[0]);
+    }
+
+    return { approved, stateResult };
+  }
+}
+
+class AuctionOS {
+  constructor({ tickSize = 0.5, timeAcceptThreshold = 10.0, initialDiscoveryVolume = 5000.0, zoneTicks = 2,
+                minRR = 1.0, riskFilterMode = 'tighten_capped', minStopFloor = 35, cooldownSeconds = 60, cooldownZoneTicks = 3,
+                minProfitTarget = 5.0, maxConsecutiveLosses = 3, dailyLossLimit = null,
+                initialBalanceTicks = 40, playbookAllowedStates = undefined,
+                enableOrderFlowFilter = undefined } = {}) {
+    this.ctx = new HierarchicalContext(tickSize);
+    this.acceptance = new AcceptanceEngine(tickSize, timeAcceptThreshold, zoneTicks);
+    this.evolution = new EvolutionEngine(initialDiscoveryVolume);
+    this.observer = new Observer();
+    this.playbooks = new PlaybookRegistry();
+    this.executionFilter = new ExecutionFilter({ minRR, mode: riskFilterMode, minStopFloor, cooldownSeconds, cooldownZoneTicks, minProfitTarget, maxConsecutiveLosses, dailyLossLimit });
+    this.stateEngine = new AuctionStateEngine({ initialBalanceTicks });
+    this.playbookValidator = playbookAllowedStates ? new PlaybookValidator(playbookAllowedStates) : new PlaybookValidator();
+    this.acceptanceFilter = new AuctionAcceptanceFilter({ acceptanceZoneTicks: zoneTicks });
+    this.pipeline = new ExecutionPipeline({
+      stateEngine: this.stateEngine,
+      playbookValidator: this.playbookValidator,
+      acceptanceFilter: this.acceptanceFilter,
+      riskFilter: this.executionFilter,
+      enableOrderFlowFilter: enableOrderFlowFilter !== undefined ? enableOrderFlowFilter : (riskFilterMode === 'reject'),
+    });
+    this.currentSessionId = null;
+  }
+  newSession(sessionId) {
+    const prof = this.ctx.sessionProfile;
+    if (prof.runningVolume > 0) {
+      this.ctx.htf.previousVah = prof.vah;
+      this.ctx.htf.previousPoc = prof.poc;
+      this.ctx.htf.previousVal = prof.val;
+      this.ctx.htf.previousHigh = prof.sessionHigh;
+      this.ctx.htf.previousLow = prof.sessionLow;
+      this.ctx.htf.compositeVah = this.ctx.htf.compositeVah === null ? prof.vah : (this.ctx.htf.compositeVah * 0.7 + prof.vah * 0.3);
+      this.ctx.htf.compositeVal = this.ctx.htf.compositeVal === null ? prof.val : (this.ctx.htf.compositeVal * 0.7 + prof.val * 0.3);
+    }
+    this.currentSessionId = sessionId;
+    prof.clear();
+    this.acceptance.resetForNewSession();
+    this.evolution.currentState = AuctionState.INITIAL_DISCOVERY;
+    this.stateEngine.reset();
+    this.executionFilter.resetDaily();
+    this.executionFilter.resetReentryGuard();
+    this.ctx.justOpenedSession = true;
+    this.ctx.openingRotationFired = false;
+    this.ctx.openingZoneSide = null;
+    this.ctx.openingZoneExtreme = null;
+    this.ctx.ddrState = null;
+    this.ctx.ddrApproachFired = false;
+    this.ctx.ddrRejectionFired = false;
+    this.ctx.sessionOpenTime = null; // set on the next tick processed, whoever calls newSession()
+  }
+  processTick(tick) {
+    if (this.currentSessionId === null || tick.sessionId !== this.currentSessionId) {
+      this.newSession(tick.sessionId);
+    }
+    if (this.ctx.sessionOpenTime === null) this.ctx.sessionOpenTime = tick.timestamp;
+    this.ctx.currentTime = tick.timestamp;
+    this.ctx.currentPrice = tick.price;
+    this.ctx.recentPriceSamples.push({ price: tick.price, time: tick.timestamp });
+    const cutoff = tick.timestamp - 45; // one coherent test window, not a multi-minute rolling sum
+    while (this.ctx.recentPriceSamples.length > 0 && this.ctx.recentPriceSamples[0].time < cutoff) {
+      this.ctx.recentPriceSamples.shift();
+    }
+    this.ctx.sessionProfile.update(tick.price, tick.volume, tick.timestamp);
+    const events = this.acceptance.evaluate(this.ctx);
+    const state = this.evolution.transition(events, this.ctx);
+    const narrative = this.observer.observe(state, events, this.ctx);
+    const rawInstructions = this.playbooks.scan(narrative, this.ctx, events);
+
+    // DIAGNOSTIC: a boundary was tested this tick but no Balanced Rotation proposal
+    // made it out of the registry. Log why, using the same fields checkBalancedAuctionRotation
+    // itself gates on, so "never detected" vs "detected but state/control was wrong" vs
+    // "detected, evaluate the pipeline log for which stage rejected it downstream" are all
+    // distinguishable after the fact instead of guessed at.
+    const boundaryTestedThisTick = events.includes('UPPER_BOUNDARY_TESTED') || events.includes('LOWER_BOUNDARY_TESTED');
+    const balancedProposalPresent = rawInstructions.some(p => p.id === 'BALANCED_AUCTION_ROTATION');
+    if (boundaryTestedThisTick && !balancedProposalPresent) {
+      const stateOk = narrative.state === AuctionState.BALANCED_EQUILIBRIUM;
+      const controlOk = narrative.control === MarketControl.UPPER_RESPONSIVE || narrative.control === MarketControl.LOWER_RESPONSIVE;
+      this.pipeline._pushLog({
+        time: tick.timestamp, stage: 'DIAGNOSTIC', playbook: 'BALANCED_AUCTION_ROTATION',
+        approved: false,
+        reason: `Boundary tested but rotation not proposed -- state=${narrative.state} (expected BALANCED_EQUILIBRIUM: ${stateOk}), control=${narrative.control} (expected *_RESPONSIVE: ${controlOk}). Events this tick: ${events.join(', ')}.`
+      });
+    }
+    const { approved, stateResult } = this.pipeline.run(
+      rawInstructions, this.ctx, this.acceptance.referenceValueArea, tick.timestamp, this.acceptance.tickSize
+    );
+    this.ctx.pushEvents(events);
+    return { events, state, narrative, instructions: approved, auctionState: stateResult };
+  }
+}
+
+
+/* ===================== App state ===================== */
+let os = null;
+let running = false;
+let timerHandle = null;
+let simPrice = 100.0;
+let simTime = 0;
+let simSessionNum = 1;
+let ticksSinceSessionStart = 0;
+let priceHistory = []; // {price, t}
+let openPosition = null; // {id, side, entry, stop, target, playbook, openedAt, openedSimTime, openState}
+let pendingSignal = null;
+let journal = [];
+let auditLog = [];
+let tradeSeq = 0;
+let auditSeq = 0;
+let autoTrade = true;
+const AUDIT_CAP = 4000;
+const STORAGE_KEY = 'auctionos_btc_practice_desk_v1';
+let saveDebounceHandle = null;
+
+// Session price regime -- replaces a flat zero-drift random walk with actual
+// day-type structure, so the playbooks have real setups to find instead of
+// noise dressed as one. Measured against the old flat generator: the state
+// classifier called TRENDING on 36-39% of ticks despite the generator's true
+// drift being exactly 0 (see the recalibration note on the classifier itself).
+// Rather than keep patching the classifier around a data-generating process
+// that has no real structure, this gives it real structure to classify.
+//   'balanced' (~55% of sessions) -- mean-reverts toward the session's open,
+//      the way a real range day actually stays contained instead of drifting.
+//   'trend_up' / 'trend_down' (~25% combined) -- a persistent directional
+//      push for the session, split evenly by direction.
+//   'volatile' (~20%) -- balanced for the first stretch, then a genuine
+//      breakout to a new level with a volume burst on the crossing (so the
+//      volume profile actually develops two separated nodes with a thin
+//      valley between them -- what Double Distribution Rotation is checking
+//      for), then re-settles into balance at the new level.
+let sessionRegime = null;
+let volLevel = 1.0; // volatility-clustering multiplier: mean-reverts to 1, occasional shocks
+function drawSessionRegime(openPrice, tickSize) {
+  const r = rand();
+  let type;
+  if (r < 0.55) type = 'balanced';
+  else if (r < 0.80) type = (rand() < 0.5 ? 'trend_up' : 'trend_down');
+  else type = 'volatile';
+  const regime = { type, anchor: openPrice, revertStrength: 0.01, driftPerTick: 0, breakoutTick: null, breakoutDone: type !== 'volatile', targetAnchor: null, breakoutSign: 0 };
+  if (type === 'trend_up' || type === 'trend_down') {
+    const sign = type === 'trend_up' ? 1 : -1;
+    regime.driftPerTick = sign * tickSize * (0.32 + rand() * 0.22);
+  } else if (type === 'volatile') {
+    regime.breakoutTick = 110 + Math.floor(rand() * 160);
+    regime.breakoutSign = rand() < 0.5 ? 1 : -1;
+    regime.targetAnchor = openPrice + regime.breakoutSign * tickSize * (11 + rand() * 16);
+  }
+  return regime;
+}
+
+// Real CME contract specs (minimum price fluctuation is $5/BTC for both contracts;
+// they differ only in BTC-equivalent size, which sets the dollar value per tick).
+// Margin figures are typical/illustrative -- not live CME margin quotes.
+const CONTRACT_SPECS = {
+  MBT: { label: 'Micro BTC (MBT)', tickSize: 5.0, dollarPerTick: 0.50, btcMultiplier: 0.1, marginNote: '~$2,000/contract (typical) — sized for accounts like this one' },
+  BTC: { label: 'Standard BTC (BTC)', tickSize: 5.0, dollarPerTick: 25.00, btcMultiplier: 5.0, marginNote: '~$100,000+/contract (typical) — usually too large for a $25k account' },
+};
+function currentContract() {
+  const key = document.getElementById('contractSel').value;
+  return CONTRACT_SPECS[key] || CONTRACT_SPECS.MBT;
+}
+// $ P&L per $1 move in BTC price, for one contract of the currently selected type.
+function dollarPerPointPerContract() {
+  return currentContract().btcMultiplier;
+}
+
+/**
+ * Risk-based contract sizing. Mirrors the fixed Python engine's own
+ * sizing philosophy: always computed off the static account-size input,
+ * never a compounding live balance, and clamped to whole contracts with a
+ * floor of 1 -- which means a very tight stop can end up risking more than
+ * the target % once you can't size below one contract. That floor is
+ * surfaced to the user rather than hidden.
+ */
+function sizeSignal(entry, invalidation) {
+  const contract = currentContract();
+  const accountSize = Math.max(0, parseFloat(document.getElementById('accountSizeInput').value) || 25000);
+  const riskPct = Math.max(0.05, parseFloat(document.getElementById('riskPctInput').value) || 0.5) / 100;
+  const floorMode = document.getElementById('sizingFloorSel') ? document.getElementById('sizingFloorSel').value : 'floor';
+  const stopDistPoints = Math.abs(entry - invalidation);
+  if (stopDistPoints <= 0 || !Number.isFinite(stopDistPoints)) {
+    return { contracts: 0, dollarRisk: 0, dollarRiskPct: 0, dollarPerPoint: contract.btcMultiplier, floored: false, skipped: false, contract };
+  }
+  const dollarRiskBudget = accountSize * riskPct;
+  const dollarRiskPerContract = stopDistPoints * contract.btcMultiplier;
+  const rawContracts = dollarRiskBudget / dollarRiskPerContract;
+  if (rawContracts < 1 && floorMode === 'skip') {
+    // Structural stop is simply too wide for the risk budget at any whole
+    // contract -- skip rather than force a minimum-size trade that risks
+    // more than intended, matching "if contracts < 1, skip the trade."
+    return { contracts: 0, dollarRisk: 0, dollarRiskPct: 0, dollarPerPoint: contract.btcMultiplier, floored: false, skipped: true, contract };
+  }
+  const contracts = Math.max(1, Math.floor(rawContracts));
+  const dollarRisk = contracts * dollarRiskPerContract;
+  const dollarRiskPct = accountSize > 0 ? (dollarRisk / accountSize) * 100 : 0;
+  const floored = rawContracts < 1; // the 1-contract floor forced more risk than the target %
+  return { contracts, dollarRisk, dollarRiskPct, dollarPerPoint: contract.btcMultiplier, floored, skipped: false, contract };
+}
+
+/**
+ * Take-profit override. "structural" passes the playbook's own objective through
+ * untouched -- the faithful AMT read, and the default. "rmultiple" scales only the
+ * target to a chosen multiple of the SAME stop distance the playbook already
+ * qualified the trade against; entry, invalidation, and every structural check
+ * that approved the trade are untouched.
+ */
+function applyTakeProfitStyle(execution) {
+  const style = document.getElementById('tpStyleSel').value;
+  if (style !== 'rmultiple') return { execution, tpOverrideNote: null };
+  const multiple = Math.max(0.1, parseFloat(document.getElementById('tpMultipleInput').value) || 2.0);
+  const stopDist = Math.abs(execution.entry - execution.invalidation);
+  const dir = execution.direction === 'LONG' ? 1 : -1;
+  const newObjective = execution.entry + dir * stopDist * multiple;
+  return {
+    execution: { ...execution, objective: newObjective },
+    tpOverrideNote: `Custom ${multiple.toFixed(1)}R override applied — structural objective was ${fmtUsd(execution.objective)}.`,
+  };
+}
+
+// Seeded near recent market levels for realism -- this is still a simulated
+// random walk, not a live market feed, and BTC's actual level should be
+// checked independently if that matters for what you're practicing.
+const BTC_SEED_LOW = 95000, BTC_SEED_HIGH = 118000;
+
+const rand = mulberry32(Date.now() % 2147483647);
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ===================== Helpers ===================== */
+function fmt(n, dp) {
+  if (n === null || n === undefined || Number.isNaN(n)) return '—';
+  return Number(n).toFixed(dp === undefined ? 2 : dp);
+}
+function fmtSigned(n, dp) {
+  const v = Number(n);
+  const s = v >= 0 ? '+' : '';
+  return s + fmt(v, dp);
+}
+function fmtUsd(n) {
+  if (n === null || n === undefined || Number.isNaN(n)) return '—';
+  return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtUsdSigned(n) {
+  const v = Number(n);
+  const s = v >= 0 ? '+' : '-';
+  return s + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function nowIso() { return new Date().toISOString(); }
+function fmtClock(iso) {
+  const d = new Date(iso);
+  return d.toLocaleTimeString([], { hour12: false });
+}
+function csvEscape(v) {
+  const s = String(v === undefined || v === null ? '' : v);
+  if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+function download(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._h);
+  toast._h = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ===================== Audit log ===================== */
+function auditPush(type, detail) {
+  auditSeq++;
+  const entry = {
+    seq: auditSeq,
+    wallTime: nowIso(),
+    simTime: simTime.toFixed(1),
+    type,
+    detail,
+  };
+  auditLog.push(entry);
+  if (auditLog.length > AUDIT_CAP) auditLog.shift();
+  renderAuditRow(entry, true);
+  document.getElementById('auditCount').textContent = `${auditLog.length} entries (in-memory, capped at ${AUDIT_CAP})`;
+}
+
+function engineSnapshot() {
+  const prof = os.ctx.sessionProfile;
+  return {
+    price: simPrice, poc: prof.poc, vah: prof.vah, val: prof.val,
+    state: os.evolution.currentState, runningVolume: prof.runningVolume,
+    lvn: prof.lvnPrice, poorHigh: prof.poorHigh, poorLow: prof.poorLow,
+  };
+}
+
+/* ===================== Simulator tick ===================== */
+function stepSimulation() {
+  const tickSize = CONTRACT_SPECS.MBT.tickSize; // real CME minimum price fluctuation ($5), same for both contract choices
+  if (!sessionRegime) sessionRegime = drawSessionRegime(simPrice, tickSize);
+
+  // Volatility clustering: real sessions have quiet stretches and noisy
+  // stretches, not a constant noise level every single tick.
+  volLevel += (1.0 - volLevel) * 0.05 + (rand() < 0.04 ? (rand() - 0.5) * 1.6 : 0);
+  volLevel = Math.max(0.5, Math.min(2.6, volLevel));
+  const regimeVolMult = sessionRegime.type === 'volatile' ? 1.2 : 1.0;
+  const vol = tickSize * 1.4 * volLevel * regimeVolMult; // BTC micro-moves scaled to the real tick granularity
+
+  let drift = 0;
+  let breakoutCrossing = false;
+  if (sessionRegime.type === 'trend_up' || sessionRegime.type === 'trend_down') {
+    drift = sessionRegime.driftPerTick;
+  } else if (sessionRegime.type === 'balanced') {
+    drift = -(simPrice - sessionRegime.anchor) * sessionRegime.revertStrength;
+  } else if (sessionRegime.type === 'volatile') {
+    if (!sessionRegime.breakoutDone) {
+      drift = -(simPrice - sessionRegime.anchor) * sessionRegime.revertStrength;
+      if (ticksSinceSessionStart >= sessionRegime.breakoutTick) { sessionRegime.breakoutDone = true; breakoutCrossing = true; }
+    } else {
+      drift = -(simPrice - sessionRegime.targetAnchor) * (sessionRegime.revertStrength * 1.8) + sessionRegime.breakoutSign * tickSize * 0.05;
+      breakoutCrossing = ticksSinceSessionStart < sessionRegime.breakoutTick + 8;
+    }
+  }
+
+  const change = (rand() - 0.5) * 2 * vol + drift;
+  simPrice = Math.max(tickSize * 100, simPrice + change);
+  const burst = rand() < 0.06 || breakoutCrossing; // breakout crossings carry real volume, same as a genuine transition
+  // Volume expressed in BTC per tick; occasional bursts model block-size trades.
+  const tickVolume = (0.35 + rand() * 1.1) * (burst ? (2.5 + rand() * 4) : 1);
+  simTime += 0.6 + rand() * 1.2;
+  ticksSinceSessionStart++;
+
+  const result = os.processTick({
+    sessionId: 'SIM-' + simSessionNum,
+    price: simPrice,
+    volume: tickVolume,
+    timestamp: simTime,
+  });
+
+  priceHistory.push({ price: simPrice, t: simTime });
+  if (priceHistory.length > 320) priceHistory.shift();
+
+  if (result.events.length > 0) {
+    auditPush('TICK', {
+      price: round(simPrice, 4), volume: round(tickVolume, 1),
+      events: result.events, state: result.state,
+      narrative: result.narrative.explanation,
+    });
+  }
+
+  checkOpenPositionAgainstPrice();
+  if (!openPosition && result.instructions.length > 0) {
+    // Take the first proposal as the active signal (registry priority order).
+    const inst = result.instructions[0];
+    // Contract sizing and the take-profit style are applied here, as a layer on
+    // top of the already-approved auction signal -- nothing about the auction
+    // logic itself (entry, stop, or why this playbook qualified) is touched.
+    const { execution: sizedExecution, tpOverrideNote } = applyTakeProfitStyle(inst.execution);
+    const sizing = sizeSignal(sizedExecution.entry, sizedExecution.invalidation);
+    if (sizing.skipped) {
+      // "Sub-1-contract: Skip the trade" mode -- the structural stop is too
+      // wide for the risk budget at even 1 contract. This is a real, intended
+      // outcome of that setting, not a bug: some structurally valid trades
+      // simply don't fit the account's risk budget and should be passed on.
+      pendingSignal = null;
+      auditPush('SIGNAL_SKIPPED', {
+        playbook: inst.title, control: inst.control,
+        reason: `Structural stop too wide for the risk budget at 1 contract (sizing mode: skip).`,
+        entry: round(sizedExecution.entry,4), invalidation: round(sizedExecution.invalidation,4),
+      });
+    } else {
+      pendingSignal = { ...inst, execution: sizedExecution, tpOverrideNote, sizing, snapshot: engineSnapshot() };
+      auditPush('SIGNAL', {
+        playbook: inst.title, control: inst.control,
+        entry: round(sizedExecution.entry,4), invalidation: round(sizedExecution.invalidation,4), objective: round(sizedExecution.objective,4),
+        contracts: sizing.contracts, dollarRisk: round(sizing.dollarRisk,2), contractType: sizing.contract.label,
+      });
+      if (autoTrade) takeSignal(true);
+    }
+  } else if (openPosition) {
+    pendingSignal = null;
+  }
+
+  // Automatic session rotation: a real trading day ends and a new one begins.
+  // Without this, "Opening Auction Rotation" would only ever get a chance to
+  // fire on a manual click, which is not how a fully automated desk should work.
+  if (!openPosition && ticksSinceSessionStart > 320 + rand() * 160) {
+    rotateSession(true);
+  }
+
+  renderAll(result);
+}
+
+function round(n, dp) { const m = Math.pow(10, dp); return Math.round(n * m) / m; }
+
+function rebuildEngine(tickSize, preserveJournal) {
+  const riskFilterMode = document.getElementById('riskModeSel') ? document.getElementById('riskModeSel').value : 'tighten_capped';
+  // Deliberately independent of riskFilterMode: this filter used to be silently
+  // tied to 'Strict' mode, which meant 'Practice (frequent)' -- the dashboard's own
+  // old default -- ran with no protection against fading a genuine poor-extreme (i.e.
+  // exactly the failure mode of repeatedly shorting into initiative buying). Measured
+  // tradeoff, so it's an honest user choice rather than a silent default: enabling
+  // this cut approvals from 258 to 3 in an earlier 225,000-tick stress test, because
+  // it also vetoes on thin participation, not just poor extremes. Defaults to OFF here
+  // to match v8-level trade frequency; flip it on for the stricter, lower-frequency behavior.
+  const enableOrderFlowFilter = document.getElementById('orderFlowFilterToggle')
+    ? document.getElementById('orderFlowFilterToggle').checked : false;
+  const minRR = document.getElementById('minRRInput') ? (parseFloat(document.getElementById('minRRInput').value) || 1.0) : 1.0;
+  const minStopFloor = document.getElementById('minStopFloorInput') ? (parseFloat(document.getElementById('minStopFloorInput').value) || 35) : 35;
+  os = new AuctionOS({ tickSize, timeAcceptThreshold: 10.0, initialDiscoveryVolume: 130, zoneTicks: 2, riskFilterMode, enableOrderFlowFilter, minRR, minStopFloor });
+  simPrice = BTC_SEED_LOW + rand() * (BTC_SEED_HIGH - BTC_SEED_LOW);
+  simTime = 0;
+  ticksSinceSessionStart = 0;
+  priceHistory = [];
+  openPosition = null;
+  pendingSignal = null;
+  simSessionNum = 1;
+  sessionRegime = null; // redrawn lazily on the next tick, against the fresh simPrice
+  volLevel = 1.0;
+  document.getElementById('sessionLabel').textContent = 'SIM-' + simSessionNum;
+}
+
+/* ===================== Trade lifecycle ===================== */
+function takeSignal(isAuto) {
+  if (!pendingSignal || openPosition) return;
+  tradeSeq++;
+  const ex = pendingSignal.execution;
+  const sizing = pendingSignal.sizing || sizeSignal(ex.entry, ex.invalidation);
+  openPosition = {
+    id: tradeSeq,
+    side: ex.direction,
+    entry: ex.entry,
+    stop: ex.invalidation,
+    target: ex.objective,
+    playbook: pendingSignal.title,
+    playbookId: pendingSignal.id,
+    control: pendingSignal.control,
+    instruction: pendingSignal, // full narrative retained for the life of the trade
+    entryMode: isAuto ? 'AUTO' : 'MANUAL',
+    openedAt: nowIso(),
+    openedSimTime: simTime,
+    openSnapshot: pendingSignal.snapshot,
+    // Locked in at entry -- a later contract-selector change should not
+    // retroactively change the $ math on an already-open trade.
+    contracts: sizing.contracts,
+    dollarPerPoint: sizing.dollarPerPoint,
+    contractLabel: sizing.contract.label,
+    dollarRiskAtEntry: sizing.dollarRisk,
+  };
+  auditPush('TRADE_OPEN', {
+    tradeId: openPosition.id, side: openPosition.side, playbook: openPosition.playbook, mode: openPosition.entryMode,
+    entry: round(openPosition.entry,4), stop: round(openPosition.stop,4), target: round(openPosition.target,4),
+    contracts: openPosition.contracts, contractType: openPosition.contractLabel, dollarRisk: round(openPosition.dollarRiskAtEntry,2),
+    engineState: openPosition.openSnapshot.state,
+  });
+  pendingSignal = null;
+  toast((isAuto ? 'Bot entered trade: ' : 'Trade opened: ') + openPosition.side + ' @ ' + fmtUsd(openPosition.entry) +
+        ' (' + openPosition.contracts + ' × ' + openPosition.contractLabel + ')');
+  scheduleSave();
+}
+
+function checkOpenPositionAgainstPrice() {
+  if (!openPosition) return;
+  const p = simPrice;
+  const pos = openPosition;
+  if (pos.side === 'LONG') {
+    if (p <= pos.stop) closePosition('stop', pos.stop);
+    else if (p >= pos.target) closePosition('target', pos.target);
+  } else {
+    if (p >= pos.stop) closePosition('stop', pos.stop);
+    else if (p <= pos.target) closePosition('target', pos.target);
+  }
+}
+
+function closePosition(reason, fillPriceOverride) {
+  if (!openPosition) return;
+  const pos = openPosition;
+  const exitPrice = fillPriceOverride !== undefined ? fillPriceOverride : simPrice;
+  const direction = pos.side === 'LONG' ? 1 : -1;
+  const pnlPoints = (exitPrice - pos.entry) * direction; // raw price P&L -- what the engine's own risk logic reasons in
+  const dollarPnl = pnlPoints * pos.dollarPerPoint * pos.contracts; // what actually lands in the account
+  const riskDist = Math.abs(pos.entry - pos.stop);
+  const rMultiple = riskDist > 0 ? pnlPoints / riskDist : 0; // dimensionless, contract-independent -- unaffected by sizing
+  const outcome = pnlPoints > 1e-9 ? 'WIN' : (pnlPoints < -1e-9 ? 'LOSS' : 'BE');
+  const trade = {
+    id: pos.id, side: pos.side, playbook: pos.playbook, entryMode: pos.entryMode,
+    openedAt: pos.openedAt, closedAt: nowIso(),
+    entry: pos.entry, stop: pos.stop, target: pos.target,
+    exit: exitPrice, reason, pnlPoints, pnl: dollarPnl, rMultiple, outcome, notes: '',
+    contracts: pos.contracts, contractLabel: pos.contractLabel, dollarRiskAtEntry: pos.dollarRiskAtEntry,
+  };
+  journal.push(trade);
+  const prof = os.ctx.sessionProfile;
+  const structuralSnapshot = prof.vah > prof.val ? { poc: prof.poc, vah: prof.vah, val: prof.val } : null;
+  os.executionFilter.recordClosedTrade(pos.side, pos.entry, exitPrice, simTime, structuralSnapshot, outcome === 'WIN');
+  os.executionFilter.recordOutcome(pnlPoints); // engine's own circuit breakers stay in price units, exactly as designed
+  auditPush('TRADE_CLOSE', {
+    tradeId: pos.id, side: pos.side, reason, mode: pos.entryMode,
+    entry: round(pos.entry,4), exit: round(exitPrice,4),
+    pnlPoints: round(pnlPoints,4), pnlDollars: round(dollarPnl,2), rMultiple: round(rMultiple,3), outcome,
+    contracts: pos.contracts, contractType: pos.contractLabel,
+  });
+  openPosition = null;
+  renderJournalRow(trade, true);
+  updateStatCards();
+  toast(`Trade closed (${reason}): ${outcome} ${fmtUsdSigned(dollarPnl)}`);
+  scheduleSave();
+}
+
+function manualClose() {
+  if (!openPosition) return;
+  closePosition('manual');
+}
+
+/* ===================== Rendering ===================== */
+function renderAll(result) {
+  document.getElementById('priceTag').textContent = 'last px ' + fmtUsd(simPrice);
+  renderChart();
+  renderEngineStrip(result);
+  renderSignalArea(result);
+  updateStatCards();
+}
+
+function renderEngineStrip(result) {
+  const statePill = document.getElementById('statePill');
+  statePill.textContent = result.state;
+  statePill.className = 'pill state-' + result.state;
+  document.getElementById('controlPill').textContent = result.narrative.control;
+  document.getElementById('htfPill').textContent = result.narrative.htfStatus;
+  document.getElementById('narrativeText').textContent = result.narrative.explanation;
+
+  if (result.auctionState) {
+    const cls = result.auctionState;
+    document.getElementById('auctionClassPill').textContent = `${cls.state} (${cls.reasons.length} signal${cls.reasons.length===1?'':'s'})`;
+    document.getElementById('auctionClassReasons').textContent = cls.reasons.length ? 'Classification basis: ' + cls.reasons.join(' · ') : '';
+  }
+
+  if (result.events.length > 0) {
+    const tape = document.getElementById('eventTape');
+    for (const e of result.events) {
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = `<span class="t">${simTime.toFixed(0)}s</span><span class="ev">${e}</span>`;
+      tape.insertBefore(row, tape.firstChild);
+    }
+    while (tape.children.length > 60) tape.removeChild(tape.lastChild);
+  }
+
+  renderPipelineTape();
+}
+
+let lastPipelineLogLength = 0;
+function renderPipelineTape() {
+  if (!os || !os.pipeline) return;
+  const log = os.pipeline.log;
+  if (log.length === lastPipelineLogLength) return;
+  const tape = document.getElementById('pipelineTape');
+  const newEntries = log.slice(lastPipelineLogLength);
+  lastPipelineLogLength = log.length;
+  for (const e of newEntries) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const color = e.approved ? 'var(--green)' : 'var(--dim)';
+    row.innerHTML = `<span class="t">${e.time.toFixed(0)}s</span><span class="ev" style="color:${color}">[${e.stage}] ${e.playbook} — ${e.reason}</span>`;
+    tape.insertBefore(row, tape.firstChild);
+  }
+  while (tape.children.length > 60) tape.removeChild(tape.lastChild);
+
+  const haltTag = document.getElementById('pipelineHaltTag');
+  if (os.executionFilter.tradingHalted) {
+    haltTag.textContent = '⛔ ' + os.executionFilter.haltReason;
+    haltTag.style.color = 'var(--red)';
+  } else {
+    haltTag.textContent = '';
+  }
+}
+
+let lastSignalRenderKey = null;
+function renderSignalArea(result) {
+  const area = document.getElementById('signalArea');
+
+  if (openPosition && openPosition.instruction) {
+    const key = 'open-' + openPosition.id;
+    if (key !== lastSignalRenderKey) {
+      area.innerHTML = renderPlaybookCard(openPosition.instruction, 'open');
+      lastSignalRenderKey = key;
+    } else {
+      patchLivePnl();
+    }
+    return;
+  }
+  if (openPosition) {
+    // Fallback for any position without a stored instruction (shouldn't normally happen).
+    const key = 'open-fallback-' + openPosition.id;
+    if (key !== lastSignalRenderKey) {
+      const pos = openPosition;
+      area.innerHTML = `
+        <div class="signal-card">
+          <div class="signal-head"><span class="bias-tag ${pos.side}">${pos.side}</span></div>
+          <div class="playbook-name">${pos.playbook}</div>
+          <div class="kv">
+            <div class="k">Entry</div><div class="v">${fmtUsd(pos.entry)}</div>
+            <div class="k">Stop</div><div class="v" style="color:var(--red)">${fmtUsd(pos.stop)}</div>
+            <div class="k">Target</div><div class="v" style="color:var(--green)">${fmtUsd(pos.target)}</div>
+            <div class="k">Live P&amp;L</div><div class="v" id="livePnlLive">${fmtUsdSigned(0)}</div>
+          </div>
+          <button class="danger" style="width:100%;margin-top:4px;" onclick="manualClose()">Close position now</button>
+        </div>`;
+      lastSignalRenderKey = key;
+    } else {
+      patchLivePnl();
+    }
+    return;
+  }
+  if (pendingSignal && !autoTrade) {
+    const key = 'pending-' + pendingSignal.id;
+    if (key !== lastSignalRenderKey) {
+      area.innerHTML = renderPlaybookCard(pendingSignal, 'pending');
+      lastSignalRenderKey = key;
+    }
+    return;
+  }
+  if (result && result.instructions && result.instructions.length > 0) {
+    const key = 'instant-' + result.instructions[0].id;
+    if (key !== lastSignalRenderKey) {
+      area.innerHTML = renderPlaybookCard(result.instructions[0], 'instant');
+      lastSignalRenderKey = key;
+    }
+    return;
+  }
+  const state = result ? result.state : (os ? os.evolution.currentState : 'INITIAL_DISCOVERY');
+  const key = 'observation-' + state;
+  if (key !== lastSignalRenderKey) {
+    area.innerHTML = renderObservationMode(result);
+    lastSignalRenderKey = key;
+  }
+}
+
+function patchLivePnl() {
+  if (!openPosition) return;
+  const el = document.getElementById('livePnlLive');
+  if (!el) return;
+  const direction = openPosition.side === 'LONG' ? 1 : -1;
+  const livePnl = (simPrice - openPosition.entry) * direction * openPosition.dollarPerPoint * openPosition.contracts;
+  el.textContent = fmtUsdSigned(livePnl);
+  el.className = 'v ' + (livePnl >= 0 ? 'up' : 'down');
+}
+
+function renderPlaybookCard(inst, mode) {
+  const ex = inst.execution;
+  const preconditionsHtml = (inst.preconditions || []).map(p => `<li>${p}</li>`).join('');
+  const evolutionHtml = (inst.evolution || []).map((step, i, arr) =>
+    `<span class="evo-step${i === (inst.evolutionStage||arr.length-1) ? ' evo-current' : ''}">${step}</span>` + (i < arr.length-1 ? '<span class="evo-arrow">→</span>' : '')
+  ).join('');
+  const stopDist = Math.abs(ex.entry - ex.invalidation);
+  const targetDist = Math.abs(ex.objective - ex.entry);
+  const rr = stopDist > 0 ? (targetDist / stopDist).toFixed(2) : '—';
+  const riskAdjustedNote = inst.riskAdjusted
+    ? `<div class="pb-text" style="font-size:10.5px;color:var(--amber);margin-top:4px;">⚙ Stop tightened by the execution filter from ${fmtUsd(inst.originalInvalidation)} to meet the minimum 1:1 risk:reward — the structural target was kept as-is.</div>`
+    : '';
+  const tpOverrideNoteHtml = inst.tpOverrideNote
+    ? `<div class="pb-text" style="font-size:10.5px;color:var(--blue);margin-top:4px;">🎯 ${inst.tpOverrideNote}</div>` : '';
+
+  // Sizing: 'open' mode uses the position's locked-in figures (set once at entry);
+  // pending/instant modes use the freshly computed sizing attached in stepSimulation.
+  const sizing = mode === 'open'
+    ? { contracts: openPosition.contracts, dollarRisk: openPosition.dollarRiskAtEntry, contract: { label: openPosition.contractLabel }, floored: false }
+    : inst.sizing;
+  const dollarPerPoint = mode === 'open' ? openPosition.dollarPerPoint : (inst.sizing ? inst.sizing.dollarPerPoint : dollarPerPointPerContract());
+  const contracts = mode === 'open' ? openPosition.contracts : (inst.sizing ? inst.sizing.contracts : 0);
+  const sizingHtml = sizing ? `
+    <div class="k">Size</div><div class="v">${contracts} × ${sizing.contract.label}</div>
+    <div class="k">$ Risk</div><div class="v">${fmtUsd(sizing.dollarRisk)}${sizing.floored ? ' ⚠' : ''}</div>` : '';
+  const sizingFloorNote = (sizing && sizing.floored)
+    ? `<div class="pb-text" style="font-size:10.5px;color:var(--amber);margin-top:4px;">⚠ 1-contract minimum forced more risk than your target % at this stop distance.</div>` : '';
+
+  let footer;
+  if (mode === 'open') {
+    const direction = ex.direction === 'LONG' ? 1 : -1;
+    const livePnl = (simPrice - ex.entry) * direction * dollarPerPoint * contracts;
+    footer = `
+      <div class="pb-divider"></div>
+      <div class="pb-label" style="margin-bottom:6px;">Execution Profile — Live</div>
+      <div class="kv">
+        <div class="k">Entry</div><div class="v">${fmtUsd(ex.entry)}</div>
+        <div class="k">Invalidation</div><div class="v" style="color:var(--red)">${fmtUsd(ex.invalidation)}</div>
+        <div class="k">Objective</div><div class="v" style="color:var(--green)">${fmtUsd(ex.objective)}</div>
+        <div class="k">Risk : Reward</div><div class="v">${rr} : 1</div>
+        ${sizingHtml}
+        <div class="k">Live P&amp;L</div><div class="v ${livePnl >= 0 ? 'up' : 'down'}" id="livePnlLive">${fmtUsdSigned(livePnl)}</div>
+      </div>
+      ${riskAdjustedNote}
+      ${tpOverrideNoteHtml}
+      ${sizingFloorNote}
+      <button class="danger" style="width:100%;margin-top:4px;" onclick="manualClose()">Close position now</button>`;
+  } else {
+    footer = `
+      <div class="pb-divider"></div>
+      <div class="pb-label" style="margin-bottom:6px;">Execution Profile</div>
+      <div class="kv">
+        <div class="k">Entry</div><div class="v">${fmtUsd(ex.entry)}</div>
+        <div class="k">Invalidation</div><div class="v" style="color:var(--red)">${fmtUsd(ex.invalidation)}</div>
+        <div class="k">Objective</div><div class="v" style="color:var(--green)">${fmtUsd(ex.objective)}</div>
+        <div class="k">Risk : Reward</div><div class="v">${rr} : 1</div>
+        ${sizingHtml}
+      </div>
+      ${riskAdjustedNote}
+      ${tpOverrideNoteHtml}
+      ${sizingFloorNote}
+      ${mode === 'pending'
+        ? `<button class="primary" style="width:100%;margin-top:4px;" onclick="takeSignal(false)">Take this trade</button>`
+        : `<div class="signal-empty" style="padding:8px 0 0;">Auto-trade is on — entering now…</div>`}`;
+  }
+
+  return `
+    <div class="signal-card playbook-card">
+      <div class="signal-head">
+        <span class="bias-tag ${ex.direction}">${ex.direction}</span>
+        <span class="mono" style="font-size:10px;color:var(--dim)">${inst.control}${mode==='open' ? ' · '+(openPosition.entryMode==='AUTO'?'🤖 auto':'manual') : ''}</span>
+      </div>
+      <div class="playbook-name" style="font-size:13px;margin-bottom:8px;">${inst.title}</div>
+      <div class="pb-section"><div class="pb-label">Purpose</div><div class="pb-text">${inst.purpose}</div></div>
+      <div class="pb-section"><div class="pb-label">Structural Preconditions</div><ul class="pb-list">${preconditionsHtml}</ul></div>
+      <div class="pb-section"><div class="pb-label">Auction Narrative</div><div class="pb-text">${inst.narrative}</div></div>
+      <div class="pb-section"><div class="pb-label">Auction Evolution</div><div class="evo-chain">${evolutionHtml}</div></div>
+      <div class="pb-section"><div class="pb-label">Structural Objective</div><div class="pb-text">${inst.objectiveLabel} — <span class="mono">${fmtUsd(ex.objective)}</span></div></div>
+      <div class="pb-section"><div class="pb-label">Invalidation</div><div class="pb-text">${inst.invalidationText}</div></div>
+      ${footer}
+    </div>`;
+}
+
+function renderObservationMode(result) {
+  const state = result ? result.state : (os ? os.evolution.currentState : 'INITIAL_DISCOVERY');
+  const control = result ? result.narrative.control : 'EQUILIBRIUM';
+  return `
+    <div class="signal-card">
+      <div class="signal-head">
+        <span class="pill" style="border-color:var(--dim);color:var(--dim);">PLAYBOOK 0</span>
+        <span class="mono" style="font-size:10px;color:var(--dim);">observation mode</span>
+      </div>
+      <div class="playbook-name" style="font-size:13px;">Observation Mode</div>
+      <div class="pb-section"><div class="pb-label">Purpose</div><div class="pb-text">
+        AuctionOS is continuously building this session's auction object — accumulating volume at price and
+        tracking time-at-price — without yet asserting that a tradeable structural environment exists.
+      </div></div>
+      <div class="pb-section"><div class="pb-label">Auction Narrative</div><div class="pb-text">
+        The auction is still constructing its own reference points. Current state: <b>${state}</b>. No
+        responsive or initiative activity has yet been confirmed against a completed distribution that would
+        justify a structural conclusion.
+      </div></div>
+      <div class="pb-section"><div class="pb-label">Market Control</div><div class="pb-text">No Control — ${control}</div></div>
+      <div class="pb-section"><div class="pb-label">Structural Objective</div><div class="pb-text">None. Observation Mode has no destination; it exists to watch until one is established.</div></div>
+      <div class="signal-empty" style="padding-top:6px;">${autoTrade ? 'The bot will act the instant Playbook 1, 2, or 3 confirms.' : 'Waiting for a structural environment to confirm…'}</div>
+    </div>`;
+}
+
+function updateStatCards() {
+  const closed = journal;
+  const wins = closed.filter(t => t.outcome === 'WIN').length;
+  const losses = closed.filter(t => t.outcome === 'LOSS').length;
+  const be = closed.filter(t => t.outcome === 'BE').length;
+  const decided = wins + losses;
+  const winRate = decided > 0 ? (wins / decided) * 100 : null;
+  const totalPnl = closed.reduce((s, t) => s + t.pnl, 0);
+  const avgR = closed.length > 0 ? closed.reduce((s, t) => s + t.rMultiple, 0) / closed.length : null;
+
+  const accountSize = Math.max(0, parseFloat(document.getElementById('accountSizeInput').value) || 25000);
+  const equity = accountSize + totalPnl;
+  document.getElementById('statEquity').textContent = fmtUsd(equity);
+  document.getElementById('statEquity').className = 'stat-value mono ' + (totalPnl > 0 ? 'up' : (totalPnl < 0 ? 'down' : ''));
+  document.getElementById('statEquitySub').textContent = fmtUsd(accountSize) + ' starting — sizing basis, does not compound intraday';
+
+  document.getElementById('statWinRate').textContent = winRate === null ? '—' : fmt(winRate, 1) + '%';
+  document.getElementById('statWinRateSub').textContent = decided > 0 ? `${decided} decided trades` : 'no closed trades yet';
+  document.getElementById('statPnl').textContent = fmtUsdSigned(totalPnl);
+  document.getElementById('statPnl').className = 'stat-value ' + (totalPnl > 0 ? 'up' : (totalPnl < 0 ? 'down' : ''));
+  document.getElementById('statPnlSub').textContent = 'avg R ' + (avgR === null ? '—' : fmtSigned(avgR, 2));
+  document.getElementById('statWins').textContent = wins;
+  document.getElementById('statLosses').textContent = losses;
+  document.getElementById('statBeSub').textContent = be + ' breakeven';
+  document.getElementById('journalCount').textContent = `${journal.length} trades logged`;
+
+  const openEl = document.getElementById('statOpenPnl');
+  const openSub = document.getElementById('statOpenSub');
+  if (openPosition) {
+    const direction = openPosition.side === 'LONG' ? 1 : -1;
+    const livePnl = (simPrice - openPosition.entry) * direction * openPosition.dollarPerPoint * openPosition.contracts;
+    openEl.textContent = fmtUsdSigned(livePnl);
+    openEl.className = 'stat-value mono ' + (livePnl >= 0 ? 'up' : 'down');
+    openSub.textContent = openPosition.side + ' @ ' + fmtUsd(openPosition.entry) + ' · ' + openPosition.contracts + ' × ' + openPosition.contractLabel;
+  } else {
+    openEl.textContent = 'flat';
+    openEl.className = 'stat-value mono';
+    openSub.textContent = 'no position open';
+  }
+}
+
+/* ---------- Chart (hand-rolled SVG, price line + value area + profile histogram) ---------- */
+function renderChart() {
+  const svg = document.getElementById('chart');
+  const W = 940, H = 380, padL = 62, padT = 14, padB = 24;
+  const labelZoneW = 128, histGap = 14, histW = 100, rightMargin = 10;
+  const padR = labelZoneW + histGap + histW + rightMargin;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+
+  if (priceHistory.length < 2) { svg.innerHTML = ''; return; }
+  const prof = os.ctx.sessionProfile;
+
+  let lo = Math.min(...priceHistory.map(d => d.price));
+  let hi = Math.max(...priceHistory.map(d => d.price));
+  if (prof.vah) hi = Math.max(hi, prof.vah);
+  if (prof.val) lo = Math.min(lo, prof.val);
+  const pad = (hi - lo) * 0.08 || 1;
+  lo -= pad; hi += pad;
+
+  const xScale = i => padL + (i / (priceHistory.length - 1)) * plotW;
+  const yScale = p => padT + (1 - (p - lo) / (hi - lo)) * plotH;
+  const lineEndX = padL + plotW;
+  const labelX = lineEndX + 8;
+
+  let svgParts = [];
+  for (let i = 0; i <= 4; i++) {
+    const yy = padT + (i / 4) * plotH;
+    const priceAtY = hi - (i / 4) * (hi - lo);
+    svgParts.push(`<line x1="${padL}" y1="${yy}" x2="${lineEndX}" y2="${yy}" stroke="#1c2130" stroke-width="1"/>`);
+    svgParts.push(`<text x="${padL-8}" y="${yy+3}" text-anchor="end" font-size="9.5" fill="#59607A" font-family="JetBrains Mono, monospace">${fmtUsd(priceAtY)}</text>`);
+  }
+
+  if (prof.vah && prof.val) {
+    const yTop = yScale(prof.vah), yBot = yScale(prof.val);
+    svgParts.push(`<rect x="${padL}" y="${yTop}" width="${plotW}" height="${Math.max(1,yBot-yTop)}" fill="#5B8DEF" opacity="0.06"/>`);
+    svgParts.push(lineTag(yScale(prof.vah), padL, lineEndX, labelX, '#5B8DEF', 'VAH ' + fmtUsd(prof.vah)));
+    svgParts.push(lineTag(yScale(prof.val), padL, lineEndX, labelX, '#5B8DEF', 'VAL ' + fmtUsd(prof.val)));
+    svgParts.push(lineTag(yScale(prof.poc), padL, lineEndX, labelX, '#E8A33D', 'POC ' + fmtUsd(prof.poc)));
+    if (prof.lvnPrice !== null) {
+      svgParts.push(lineTag(yScale(prof.lvnPrice), padL, lineEndX, labelX, '#c185ea', 'LVN ' + fmtUsd(prof.lvnPrice), true));
+    }
+  }
+
+  const pts = priceHistory.map((d, i) => `${xScale(i)},${yScale(d.price)}`).join(' ');
+  svgParts.push(`<polyline points="${pts}" fill="none" stroke="#E7E9EE" stroke-width="1.6"/>`);
+  const lastY = yScale(priceHistory[priceHistory.length - 1].price);
+  svgParts.push(`<circle cx="${lineEndX}" cy="${lastY}" r="3.5" fill="#E8A33D"/>`);
+
+  if (openPosition) {
+    const entryIdx = priceHistory.findIndex(d => d.t >= openPosition.openedSimTime);
+    if (entryIdx >= 0) {
+      svgParts.push(`<circle cx="${xScale(entryIdx)}" cy="${yScale(openPosition.entry)}" r="4" fill="none" stroke="${openPosition.side==='LONG'?'#35C877':'#F0555A'}" stroke-width="2"/>`);
+    }
+  }
+
+  const histX0 = lineEndX + labelZoneW + histGap;
+  const entries = [...prof.volumeProfile.entries()].filter(([p]) => p >= lo && p <= hi);
+  const maxVol = Math.max(1, ...entries.map(([, v]) => v));
+  for (const [price, vol] of entries) {
+    const y = yScale(price);
+    const barW = Math.max(1.5, (vol / maxVol) * histW);
+    const isPoc = Math.abs(price - prof.poc) < 1e-6;
+    svgParts.push(`<rect x="${histX0}" y="${y-2.2}" width="${barW}" height="4.4" fill="${isPoc ? '#E8A33D' : '#3a4256'}" opacity="${isPoc?1:0.85}"/>`);
+  }
+  svgParts.push(`<text x="${histX0}" y="${padT-2}" font-size="9" fill="#59607A" font-family="JetBrains Mono, monospace">VOLUME PROFILE</text>`);
+
+  svg.innerHTML = svgParts.join('');
+}
+function lineTag(y, x0, lineEndX, labelX, color, label, dashed) {
+  const charW = 6.1, tagW = label.length * charW + 10, tagH = 14;
+  return `<line x1="${x0}" y1="${y}" x2="${lineEndX}" y2="${y}" stroke="${color}" stroke-width="1" ${dashed?'stroke-dasharray="3,3"':''} opacity="0.75"/>
+          <rect x="${labelX}" y="${y-tagH/2}" width="${tagW}" height="${tagH}" rx="3" fill="#171C27" stroke="${color}" stroke-opacity="0.4" stroke-width="1"/>
+          <text x="${labelX+5}" y="${y+3.5}" font-size="9.5" fill="${color}" font-family="JetBrains Mono, monospace">${label}</text>`;
+}
+
+/* ---------- Journal / Audit table rows ---------- */
+function renderJournalRow(t, prepend) {
+  const body = document.getElementById('journalBody');
+  const emptyRow = body.querySelector('.empty-row');
+  if (emptyRow) emptyRow.remove();
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td>${t.id}</td>
+    <td>${fmtClock(t.openedAt)}</td>
+    <td>${fmtClock(t.closedAt)}</td>
+    <td><span class="bias-tag ${t.side}">${t.side}</span></td>
+    <td style="color:var(--dim);font-size:10.5px;">${t.entryMode === 'AUTO' ? '🤖 auto' : 'manual'}</td>
+    <td>${t.playbook}</td>
+    <td>${fmtUsd(t.entry)}</td>
+    <td>${fmtUsd(t.stop)}</td>
+    <td>${fmtUsd(t.target)}</td>
+    <td>${fmtUsd(t.exit)}</td>
+    <td>${t.reason}</td>
+    <td>${t.contracts || '—'} × ${t.contractLabel || '—'}</td>
+    <td>${fmtUsd(t.dollarRiskAtEntry)}</td>
+    <td class="${t.pnl>=0?'up':'down'}">${fmtUsdSigned(t.pnl)}</td>
+    <td class="${t.rMultiple>=0?'up':'down'}">${fmtSigned(t.rMultiple,2)}</td>
+    <td class="outcome-${t.outcome}">${t.outcome}</td>
+    <td><input class="notes-input" placeholder="add note…" value="${(t.notes||'').replace(/"/g,'&quot;')}" data-tid="${t.id}"/></td>
+  `;
+  if (prepend) body.insertBefore(tr, body.firstChild); else body.appendChild(tr);
+}
+function renderAuditRow(e, prepend) {
+  const body = document.getElementById('auditBody');
+  const emptyRow = body.querySelector('.empty-row');
+  if (emptyRow) emptyRow.remove();
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${e.seq}</td><td>${fmtClock(e.wallTime)}</td><td>${e.simTime}s</td><td>${e.type}</td><td>${escapeHtml(JSON.stringify(e.detail))}</td>`;
+  if (prepend) body.insertBefore(tr, body.firstChild); else body.appendChild(tr);
+  while (body.children.length > 300) body.removeChild(body.lastChild); // DOM cap; full log still exported/stored
+}
+function escapeHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+document.getElementById('journalBody').addEventListener('change', (e) => {
+  if (e.target.classList.contains('notes-input')) {
+    const tid = parseInt(e.target.dataset.tid, 10);
+    const trade = journal.find(t => t.id === tid);
+    if (trade) { trade.notes = e.target.value; scheduleSave(); }
+  }
+});
+
+/* ===================== Tabs ===================== */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = btn.dataset.tab;
+    document.getElementById('tab-journal').style.display = tab === 'journal' ? 'block' : 'none';
+    document.getElementById('tab-audit').style.display = tab === 'audit' ? 'block' : 'none';
+  });
+});
+
+/* ===================== Export ===================== */
+function exportJournalCsv() {
+  const headers = ['id','opened_at','closed_at','side','entry_mode','playbook','entry','stop','target','exit','reason','contracts','contract_type','dollar_risk','pnl_usd','pnl_points','r_multiple','outcome','notes'];
+  const rows = journal.map(t => [t.id,t.openedAt,t.closedAt,t.side,t.entryMode,t.playbook,t.entry,t.stop,t.target,t.exit,t.reason,t.contracts,t.contractLabel,(t.dollarRiskAtEntry||0).toFixed(2),t.pnl.toFixed(4),(t.pnlPoints||0).toFixed(4),t.rMultiple.toFixed(4),t.outcome,t.notes].map(csvEscape).join(','));
+  const csv = headers.join(',') + '\n' + rows.join('\n');
+  download('auctionos_btc_journal.csv', csv, 'text/csv');
+  toast('Journal exported as CSV');
+}
+function exportJournalJson() {
+  download('auctionos_btc_journal.json', JSON.stringify(journal, null, 2), 'application/json');
+  toast('Journal exported as JSON');
+}
+function exportAuditJson() {
+  download('auctionos_btc_audit_log.json', JSON.stringify(auditLog, null, 2), 'application/json');
+  toast('Audit log exported as JSON');
+}
+document.getElementById('exportJournalCsv').addEventListener('click', exportJournalCsv);
+document.getElementById('exportJournalJson').addEventListener('click', exportJournalJson);
+document.getElementById('exportAuditJson').addEventListener('click', exportAuditJson);
+
+/* ===================== Storage ===================== */
+function scheduleSave() {
+  clearTimeout(saveDebounceHandle);
+  saveDebounceHandle = setTimeout(saveState, 1200);
+}
+async function saveState() {
+  try {
+    const payload = { journal, tradeSeq, savedAt: nowIso() };
+    if (window.storage) await window.storage.set(STORAGE_KEY, JSON.stringify(payload), false);
+  } catch (err) { console.error('Storage save failed:', err); }
+}
+async function loadState() {
+  try {
+    if (!window.storage) return;
+    const result = await window.storage.get(STORAGE_KEY, false);
+    if (result && result.value) {
+      const payload = JSON.parse(result.value);
+      journal = payload.journal || [];
+      tradeSeq = payload.tradeSeq || journal.length;
+      const body = document.getElementById('journalBody');
+      body.innerHTML = '';
+      if (journal.length === 0) {
+        body.innerHTML = '<tr class="empty-row"><td colspan="17">No trades yet — the bot will log its first trade here once a signal fires.</td></tr>';
+      } else {
+        for (const t of journal) renderJournalRow(t, false);
+      }
+      updateStatCards();
+      toast('Loaded ' + journal.length + ' saved trade(s)');
+    }
+  } catch (err) { console.log('No saved state found or load failed:', err); }
+}
+async function resetAllData() {
+  if (!confirm('This permanently clears your saved trade journal from this browser. Continue?')) return;
+  journal = []; auditLog = []; tradeSeq = 0; auditSeq = 0;
+  try { if (window.storage) await window.storage.delete(STORAGE_KEY, false); } catch (err) {}
+  document.getElementById('journalBody').innerHTML = '<tr class="empty-row"><td colspan="17">No trades yet — the bot will log its first trade here once a signal fires.</td></tr>';
+  document.getElementById('auditBody').innerHTML = '<tr class="empty-row"><td colspan="5">No audit entries yet.</td></tr>';
+  updateStatCards();
+  toast('All local data cleared');
+}
+
+/* ===================== Controls ===================== */
+function setRunning(v) {
+  running = v;
+  const btn = document.getElementById('playBtn');
+  const dot = document.getElementById('liveDot');
+  if (running) {
+    btn.textContent = '⏸ Pause';
+    dot.classList.add('live');
+    const speed = parseInt(document.getElementById('speedSel').value, 10);
+    timerHandle = setInterval(stepSimulation, speed);
+  } else {
+    btn.textContent = '▶ Start';
+    dot.classList.remove('live');
+    clearInterval(timerHandle);
+  }
+}
+document.getElementById('playBtn').addEventListener('click', () => setRunning(!running));
+document.getElementById('speedSel').addEventListener('change', () => { if (running) { setRunning(false); setRunning(true); } });
+document.getElementById('riskModeSel').addEventListener('change', () => {
+  const wasRunning = running;
+  if (wasRunning) setRunning(false);
+  rebuildEngine(CONTRACT_SPECS.MBT.tickSize);
+  renderAll({ events: [], state: os.evolution.currentState, narrative: os.observer.observe(os.evolution.currentState, [], os.ctx), instructions: [] });
+  const modeLabels = { reject: 'Structural (skip if R:R too low)', tighten_stop: 'Tighten to R:R (distorts the stop)', tighten_capped: 'Tighten (capped at floor)' };
+  const label = modeLabels[document.getElementById('riskModeSel').value] || document.getElementById('riskModeSel').value;
+  toast('Stop placement set to: ' + label + ' (journal preserved)');
+  if (wasRunning) setRunning(true);
+});
+document.getElementById('minStopFloorInput').addEventListener('change', () => {
+  const wasRunning = running;
+  if (wasRunning) setRunning(false);
+  rebuildEngine(CONTRACT_SPECS.MBT.tickSize);
+  renderAll({ events: [], state: os.evolution.currentState, narrative: os.observer.observe(os.evolution.currentState, [], os.ctx), instructions: [] });
+  toast('Min stop floor set to ' + (parseFloat(document.getElementById('minStopFloorInput').value) || 35) + ' (journal preserved)');
+  if (wasRunning) setRunning(true);
+});
+document.getElementById('orderFlowFilterToggle').addEventListener('change', () => {
+  const wasRunning = running;
+  if (wasRunning) setRunning(false);
+  rebuildEngine(CONTRACT_SPECS.MBT.tickSize);
+  renderAll({ events: [], state: os.evolution.currentState, narrative: os.observer.observe(os.evolution.currentState, [], os.ctx), instructions: [] });
+  const on = document.getElementById('orderFlowFilterToggle').checked;
+  document.getElementById('orderFlowFilterToggle').nextElementSibling.textContent = on ? 'on' : 'off';
+  toast('Poor-extreme filter turned ' + (on ? 'ON — fewer, cleaner signals' : 'OFF — more frequent, unfiltered signals') + ' (journal preserved)');
+  if (wasRunning) setRunning(true);
+});
+// Contract choice only changes $-per-tick math (sizing, P&L, journal $) -- both
+// contracts share the same real $5 CME tick, so the auction engine and its
+// volume profile are completely unaffected. Live P&L/journal figures are
+// denominated per-contract, so switching mid-trade is fine; it doesn't rewrite
+// history, it just changes how new $ figures are computed going forward.
+document.getElementById('contractSel').addEventListener('change', () => {
+  toast('Contract set to ' + currentContract().label + ' — sizing applies to new signals');
+  renderAll({ events: [], state: os.evolution.currentState, narrative: os.observer.observe(os.evolution.currentState, [], os.ctx), instructions: [] });
+});
+document.getElementById('accountSizeInput').addEventListener('change', () => {
+  updateStatCards();
+  toast('Account size set to ' + fmtUsd(parseFloat(document.getElementById('accountSizeInput').value) || 25000));
+});
+document.getElementById('riskPctInput').addEventListener('change', () => {
+  toast('Risk per trade set to ' + (parseFloat(document.getElementById('riskPctInput').value) || 0.5) + '% — applies to new signals');
+});
+document.getElementById('tpStyleSel').addEventListener('change', () => {
+  const isCustom = document.getElementById('tpStyleSel').value === 'rmultiple';
+  document.getElementById('tpMultipleField').style.display = isCustom ? 'flex' : 'none';
+  toast('Take-profit style set to ' + (isCustom ? 'Custom R-multiple' : 'Structural (auction objective)') + ' — applies to new signals');
+});
+document.getElementById('tpMultipleInput').addEventListener('change', () => {
+  toast('TP multiple set to ' + (parseFloat(document.getElementById('tpMultipleInput').value) || 2.0) + 'R — applies to new signals');
+});
+document.getElementById('minRRInput').addEventListener('change', () => {
+  const wasRunning = running;
+  if (wasRunning) setRunning(false);
+  rebuildEngine(CONTRACT_SPECS.MBT.tickSize);
+  renderAll({ events: [], state: os.evolution.currentState, narrative: os.observer.observe(os.evolution.currentState, [], os.ctx), instructions: [] });
+  toast('Min R:R set to ' + (parseFloat(document.getElementById('minRRInput').value) || 1.0) + ' (journal preserved)');
+  if (wasRunning) setRunning(true);
+});
+document.getElementById('sizingFloorSel').addEventListener('change', () => {
+  const isSkip = document.getElementById('sizingFloorSel').value === 'skip';
+  toast('Sub-1-contract behavior set to: ' + (isSkip ? 'Skip the trade' : 'Floor to 1 contract (flagged)') + ' — applies to new signals');
+});
+function rotateSession(isAuto) {
+  if (openPosition) { if (!isAuto) toast('Close the open position before starting a new session'); return false; }
+  simSessionNum++;
+  os.newSession('SIM-' + simSessionNum);
+  // Reopen realistically: near the prior session's structure, not wherever the
+  // random walk happened to be sitting. Two realistic scenarios, both worth
+  // exercising: reopening right at the value area edge (a "retest"), or gapping
+  // further out toward the prior session's absolute high/low (a true "outside
+  // value" open) -- the latter is what makes the two-stage target (boundary
+  // first, then POC) ever actually relevant.
+  const prevVah = os.ctx.htf.previousVah, prevVal = os.ctx.htf.previousVal;
+  const prevHigh = os.ctx.htf.previousHigh, prevLow = os.ctx.htf.previousLow;
+  if (prevVah !== null && prevVal !== null) {
+    const tickSize = os.acceptance.tickSize;
+    const openAtVah = rand() < 0.5;
+    const gapOutside = rand() < 0.45 && prevHigh !== null && prevLow !== null;
+    if (gapOutside) {
+      // Somewhere between the value area edge and the profile extreme on that side.
+      simPrice = openAtVah
+        ? prevVah + rand() * Math.max(prevHigh - prevVah, tickSize * 2)
+        : prevVal - rand() * Math.max(prevVal - prevLow, tickSize * 2);
+    } else {
+      const jitter = (rand() - 0.5) * tickSize * 0.6;
+      simPrice = (openAtVah ? prevVah : prevVal) + jitter;
+    }
+  }
+  ticksSinceSessionStart = 0;
+  priceHistory = [];
+  sessionRegime = drawSessionRegime(simPrice, os.acceptance.tickSize);
+  volLevel = 1.0;
+  document.getElementById('sessionLabel').textContent = 'SIM-' + simSessionNum;
+  auditPush('SESSION_ROTATE', {
+    newSession: 'SIM-' + simSessionNum, mode: isAuto ? 'AUTO' : 'MANUAL',
+    reopenPrice: round(simPrice, 4), previousVah: round(prevVah||0,4), previousVal: round(prevVal||0,4),
+  });
+  toast((isAuto ? 'Auto-rotated to new session: ' : 'New session started: ') + 'SIM-' + simSessionNum);
+  return true;
+}
+document.getElementById('newSessionBtn').addEventListener('click', () => rotateSession(false));
+document.getElementById('resetAllBtn').addEventListener('click', resetAllData);
+document.getElementById('autoTradeToggle').addEventListener('change', (e) => {
+  autoTrade = e.target.checked;
+  const label = document.querySelector('#autoTradeToggle + span');
+  if (label) { label.textContent = autoTrade ? 'BOT ON' : 'MANUAL'; label.style.color = autoTrade ? 'var(--amber)' : 'var(--muted)'; }
+  toast(autoTrade ? 'Auto-trade enabled — the bot will take every signal' : 'Auto-trade disabled — approve trades manually');
+  renderSignalArea();
+});
+
+/* ===================== Init ===================== */
+(function init() {
+  rebuildEngine(CONTRACT_SPECS.MBT.tickSize);
+  loadState();
+  renderAll({ events: [], state: os.evolution.currentState, narrative: os.observer.observe(os.evolution.currentState, [], os.ctx), instructions: [] });
+  setRunning(true); // fully automated: starts trading itself on load
+})();
+
+</script>
+</body>
+</html>
